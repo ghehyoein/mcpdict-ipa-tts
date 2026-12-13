@@ -53,9 +53,13 @@ with (args.out / "unresolved.tsv").open("w", encoding="utf8") as f:
             for item in opts:
                 counts["fields"] += 1
                 ok, result = check(item.segment)
+                if item.silent:
+                    counts["silent"] += 1
+                    assert not item.audio(r).any()
+                    continue
                 if not item.segment:
                     result = item.note
-                if ok and "略去" in item.note:
+                if ok and ("略去" in item.note or "A 留空" in item.note):
                     counts["partial"] += 1
                 if not ok:
                     counts["unresolved"] += 1

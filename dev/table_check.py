@@ -25,7 +25,15 @@ def supported(segment):
 total = Counter()
 with open(sys.argv[2], "w", encoding="utf8") as f:
     w = csv.writer(f, delimiter="\t").writerow
-    keys = ["rows", "fields", "pitched", "no_pitch", "segment_error", "format_or_tone_error"]
+    keys = [
+        "rows",
+        "fields",
+        "pitched",
+        "no_pitch",
+        "silent",
+        "segment_error",
+        "format_or_tone_error",
+    ]
     w(["table", "group", *keys, "segment_examples", "format_examples"])
     for name, info in meta.items():
         if info["地圖集二分區"] == "歷史音":
@@ -46,7 +54,9 @@ with open(sys.argv[2], "w", encoding="utf8") as f:
                 continue
             for item in opts:
                 counts["fields"] += 1
-                if not supported(item.segment):
+                if item.silent:
+                    counts["silent"] += 1
+                elif not supported(item.segment):
                     counts["segment_error"] += 1
                     if len(missing) < 6:
                         missing[raw] = 1

@@ -11,6 +11,7 @@ import onnxruntime as ort
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
+from approximation import bare_ipa
 from articulation import detail, motion
 from certain import prepare
 from clarity import (
@@ -27,7 +28,7 @@ from kf_ipa_synth.m27_contract import normalize_f0_m27
 from kf_ipa_synth.phonetics import SegmentEvent
 from kf_ipa_synth.pose_bank import PoseBank
 from modifiers import ALIASES, register
-from prosody import BASE_HZ, finish, schedule, shape
+from prosody import BASE_HZ, GAP_FRAMES, finish, schedule, shape
 
 M = ROOT / "models"
 VOICES = ("light",)
@@ -41,6 +42,10 @@ def session(path):
 
 def norm(s):
     return unicodedata.normalize("NFD", s)
+
+
+def silence():
+    return np.zeros(GAP_FRAMES * 320, dtype=np.float32)
 
 
 class Reader:
@@ -75,6 +80,7 @@ class Reader:
                 self.cfg["blend"][key] = action["blend"]
         for k in ("tʂ", "tʂʰ", "dʐ", "dʐʰ", "dʐʱ"):
             self.keys[k] = k
+        self.keys["A"] = "A"
         self.extra = register(self)
         self.initial = {}
         for key in self.keys:
@@ -99,6 +105,13 @@ class Reader:
         return paths[0]
 
     def segments(self, segment):
+        if " " in segment:
+            phones, lengths = [], {}
+            for syllable in segment.split(" "):
+                chunk, timing = self.segments(syllable)
+                lengths.update({len(phones) + k: v for k, v in timing.items()})
+                phones.extend(chunk)
+            return phones, lengths
         if not segment:
             raise ValueError("缺少音段")
         parts = re.split(r"([ːˑ])", segment)
@@ -110,7 +123,13 @@ class Reader:
                     raise ValueError("长度符号位置不正确")
                 lengths[len(phones) - 1] = 2 if part == "ː" else 1.5
             elif part:
-                phones.extend(self.parse(part))
+                try:
+                    phones.extend(self.parse(part))
+                except ValueError:
+                    plain = bare_ipa(part)
+                    if not plain or plain == part:
+                        raise
+                    phones.extend(self.parse(plain))
         if any(k in ("ʰ", "ʱ") and i for i, k in enumerate(phones)):
             raise ValueError("送气附标位置不明")
         if all(self.extra.get(k, {}).get("reduced") for k in phones):
@@ -123,6 +142,8 @@ class Reader:
         if not (0 < len(text) <= 400 and 60 <= hz <= 500):
             raise ValueError("请输入 1–400 个字符，基频范围 60–500 Hz")
         text = prepare(text)
+        if not text:
+            return silence()
         events = []
         pitches = []
         envelopes = []
@@ -149,6 +170,9 @@ class Reader:
         frames = len(pitches)
         if not frames:
             raise ValueError("IPA 为空")
+
+        if all(e.is_sil for e in events):
+            return np.zeros(frames * 320, dtype=np.float32)
 
         def lookup(ev):
             offset = self.history.get(ev.ipa, {}).get("offset")
@@ -200,6 +224,17 @@ class Reader:
                 np.interp(np.linspace(0, 1, length), np.linspace(0, 1, len(curve)), curve) / 20
             )
         finish(samples, spans)
+        for ev in events:
+            if not ev.is_sil:
+                continue
+            a, b = round(ev.start_sec * 16000), round(ev.end_sec * 16000)
+            samples[a:b] = 0
+            fade = min(64, a)
+            if fade:
+                samples[a - fade : a] *= np.linspace(1, 0, fade)
+            fade = min(64, len(samples) - b)
+            if fade:
+                samples[b : b + fade] *= np.linspace(0, 1, fade)
         peak = float(np.max(np.abs(samples)))
         if peak > 0.98:
             samples *= 0.98 / peak

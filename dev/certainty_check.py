@@ -33,19 +33,15 @@ for raw, expected in cases.items():
     assert np.array_equal(r.synth(raw), r.synth(expected)), raw
 assert r.segments("ca")[0][0] == "c"
 assert not np.array_equal(r.synth("ca"), r.synth("Ca"))
-for raw in [
-    "C.",
-    "［k］",
-    "dAk",
-    "［kʰ",
-    "t（ə）m",
-    "Cə．ts［a］mʔ",
-    "n[ə）n",
-    "ka/pa",
-    "spʰrins?",
-    "[a]ʔ",
-    "A",
-]:
+for raw in ("C.", "［k］", "t（ə）m", "Cə．ts［a］mʔ", "[a]ʔ", "A", "C. A"):
+    audio = r.synth(raw)
+    assert len(audio) == 3840 and not audio.any(), raw
+    if " " not in raw:
+        (item,) = readings("白－沙上古", raw, {})
+        assert item.silent and not item.audio(r, "35").any(), raw
+assert np.array_equal(r.synth("C. A raŋ"), r.synth("A raŋ"))
+assert len(r.synth("ni22 A hɔ53")) == len(r.synth("ni22 hɔ53")) + 3840
+for raw in ["［kʰ", "n[ə）n", "ka/pa", "spʰrins?"]:
     try:
         r.synth(raw)
     except ValueError:
@@ -61,13 +57,16 @@ for name in sorted(OLD):
     partial = refused = ok = 0
     for char, raw in entries(Path(sys.argv[1]) / (name + ".tsv")):
         for o in readings(name, raw, {}):
+            if o.silent:
+                assert not o.audio(r).any()
+                continue
             try:
                 r.segments(o.ipa)
             except ValueError:
                 refused += 1
                 continue
-            assert not re.search(r"[A-Z．.－?（）［］()\[\]]", o.ipa)
-            if "略去" in o.note:
+            assert not re.search(r"[B-Z．.－?（）［］()\[\]]", o.ipa)
+            if "略去" in o.note or "A 留空" in o.note:
                 partial += 1
             ok += 1
     counts[name] = {"playable": ok, "partial": partial, "refused": refused}

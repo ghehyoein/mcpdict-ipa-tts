@@ -50,6 +50,8 @@ for name, raw, expected in [
     for o in opts:
         x = r.synth(o.ipa)
         assert np.isfinite(x).all() and x.std() > 0.001
+(uncertain,) = readings("北京", "ma1?", tones)
+assert uncertain.silent and not uncertain.audio(r).any()
 for name, raw in [
     ("越南", "hoc"),
     ("越南", "giang?"),
@@ -59,7 +61,6 @@ for name, raw in [
     ("日語吳音", "x"),
     ("日語漢音", "kou(kau)?"),
     ("日語近世唐音", "?"),
-    ("北京", "ma1?"),
 ]:
     try:
         list(readings(name, raw, tones))

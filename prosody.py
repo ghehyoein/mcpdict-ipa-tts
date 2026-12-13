@@ -6,6 +6,7 @@ from modifiers import AFFRICATES as EXTRA_AFFRICATES
 from modifiers import NASALS, actions_for
 
 BASE_HZ = 176
+GAP_FRAMES = 12
 AFFRICATES = {
     *EXTRA_AFFRICATES,
     "ts",
@@ -66,7 +67,7 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
     vowels = [
         i
         for i, p in enumerate(base)
-        if actions[i].get("syllabic") or p[0] in VOWELS or p in ("l̩", "m̩", "n̩", "ɲ̩", "ŋ̍")
+        if actions[i].get("syllabic") or p[0] in VOWELS or p in ("A", "l̩", "m̩", "n̩", "ɲ̩", "ŋ̍")
     ]
     nucleus = next(
         (i for i in vowels if actions[i].get("length", 1) >= 0.5), vowels[0] if vowels else 0
@@ -108,7 +109,9 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
                 is_closure=is_ipa_stop(prefix),
                 raw_label="lead",
             )
-        if a.get("reduced"):
+        if ph == "A":
+            emit("sil", GAP_FRAMES, is_sil=True, is_voiced=False)
+        elif a.get("reduced"):
             weak = phones[i] in NASALS and i > end
             emit(
                 ph,
@@ -163,6 +166,8 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
             stop = ph.rstrip("ʰ")
             if i > end or "̚" in ph or ph.startswith("ʔ"):
                 emit(stop, round((3 if i > end else 2) * factor), is_closure=True, is_voiced=voiced)
+                if i and base[i - 1] == "A" and not ph.startswith("ʔ") and "̚" not in ph:
+                    emit(stop, 1, is_release=True, is_voiced=voiced)
             else:
                 emit(
                     stop,

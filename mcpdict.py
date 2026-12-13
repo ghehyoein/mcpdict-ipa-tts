@@ -1,15 +1,17 @@
 import argparse
 import json
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from certain import has_nucleus, project
+from approximation import TABLES, approximate
+from certain import NoNucleus, has_nucleus, project
+from jyutping import hong_kong
 from kf_ipa_synth.phonetics import (
     _MANDARIN_FINALS_NARROW,
     mandarin_pinyin_to_narrow_ipa,
 )
-from render import VOICES, Reader, norm, save
+from render import VOICES, Reader, norm, save, silence
 from sinoxenic import EAST, convert
 
 
@@ -67,11 +69,26 @@ class Reading:
     category: str = ""
     contour: str = ""
     note: str = ""
+    silent: bool = False
+    sequence: tuple = ()
+
+    def audio(self, reader, pitch=None):
+        if self.silent:
+            return silence()
+        if not self.segment:
+            raise ValueError(self.note)
+        if pitch is not None:
+            if not re.fullmatch("[1-5]+", pitch):
+                raise ValueError("演示调值限 1–5")
+            return reader.synth(" ".join(s + pitch for s in self.segment.split()))
+        return reader.synth(self.ipa)
 
     @property
     def ipa(self):
         if not self.segment:
             raise ValueError(self.note or "跳过未定拟音")
+        if self.sequence:
+            return " ".join(self.sequence)
         return self.segment + self.contour
 
 
@@ -98,8 +115,8 @@ def variants(name, s):
         before, after = s.split(">")
         if has_nucleus(before) and has_nucleus(after):
             return [before, after]
-    if name == "鶴山沙坪" and s == "ʔa,ɐ":
-        return ["ʔa", "ɐ"]
+    if name == "鶴山沙坪" and s in {"ʔa,ɐ", "tut,yt", "hau,ɐu"}:
+        return s.split(",")
     if "~" in s and all(has_nucleus(p) for p in s.split("~")):
         return s.split("~")
     return [s]
@@ -121,9 +138,52 @@ def local_form(name, s):
     return s
 
 
+def compound(name, raw, parts, tones):
+    units = []
+    for part in parts:
+        if not part or part == raw:
+            raise ValueError("音节边界不明")
+        choices = list(readings(name, part, tones))
+        if len(choices) != 1 or not choices[0].segment:
+            raise ValueError("多音节读法未定")
+        units.append(choices[0])
+    return Reading(
+        name,
+        raw,
+        " ".join(x.segment for x in units),
+        " ".join(x.category for x in units),
+        " ".join(x.contour for x in units) if all(x.contour for x in units) else "",
+        "分音节转写 " + " ".join(dict.fromkeys(x.note for x in units if x.note)),
+        sequence=tuple(x.ipa for x in units),
+    )
+
+
 def readings(name, raw, tones):
     if name in EAST:
         yield from convert(name, raw, tones, Reading)
+        return
+    if name in {"香港", "普通話", "南寧", "南寧亭子"} and re.search(r"[0-9]-.+", raw):
+        yield compound(name, raw, raw.split("-"), tones)
+        return
+    if name in {
+        "揚州",
+        "1900梅惠",
+        "建陽連墩",
+        "劍川金華白語",
+        "碧江洛本卓白語",
+        "蘭坪營盤白語",
+        "蘭坪大華白語",
+    } and re.fullmatch(r"(?:[^0-9/\s?]+[0-9]+){2,}", raw):
+        yield compound(name, raw, re.findall(r"[^0-9]+[0-9]+", raw), tones)
+        return
+    if name == "香港":
+        segment, key, extra = hong_kong(raw)
+        if key not in tones:
+            raise ValueError("粤拼调类缺失")
+        value, _, _, label, *_ = tones[key]
+        yield Reading(
+            name, raw, segment, key + label, value, "粤拼韵母近似" if extra else "粤拼转写"
+        )
         return
     if name == "廣韻":
         fields = raw.split("/")
@@ -146,8 +206,25 @@ def readings(name, raw, tones):
             scheme = ("後期" if i else "本音") if name == "鄭張上古" else name
             try:
                 segment, note = project(original, bs=name == "白－沙上古")
+            except NoNucleus as exc:
+                yield Reading(scheme, original, "", note=str(exc), silent=True)
+                continue
             except ValueError as exc:
+                if original.endswith(("?", "？", "*")):
+                    yield Reading(scheme, original, "", note="拟音存疑，静音", silent=True)
+                    continue
+                if name == "白－沙上古" and original.count("［") > original.count("］"):
+                    yield Reading(scheme, original, "", note="未定范围不完整，静音", silent=True)
+                    continue
                 segment, note = "", str(exc)
+            if segment == "A":
+                yield Reading(scheme, original, "", note="只剩 A，静音", silent=True)
+                continue
+            if name == "鄭張上古" and segment:
+                clean = approximate(name, segment)
+                if clean != segment:
+                    note += "近似，省略未定附标"
+                    segment = clean
             yield Reading(scheme, original, segment, note=note)
         return
     if name == "老國音" and not re.search("[0-9]", raw):
@@ -164,8 +241,63 @@ def readings(name, raw, tones):
         raw = re.sub(r"〚[^〚〛]*〛$", "", raw)
     if name == "東干甘肅話":
         raw = re.sub(r"/[А-Яа-яЁёҮүҖҗҢңӘәЎўҒғ]+$", "", raw)
-    if name not in MULTI and raw.endswith("?"):
-        raise ValueError("原表存疑，跳过")
+    if name not in MULTI and ("?" in raw or "？" in raw):
+        if "/" in raw:
+            for index, option in enumerate(raw.split("/"), 1):
+                if not option:
+                    continue
+                for item in readings(name, option, tones):
+                    yield replace(item, scheme=f"{name}-{index}")
+        else:
+            yield Reading(name, raw, "", note="原表存疑，静音", silent=True)
+        return
+    if name == "象山爵溪" and "变调" in raw:
+        yield Reading(name, raw, "", note="变调说明混入音标，静音", silent=True)
+        return
+    if name == "南雄" and re.fullmatch(r"[^()]+\)[0-9]+", raw):
+        raw = raw.replace(")", "")
+        note += "近似，忽略单个右括号"
+    if name == "中山小欖" and re.fullmatch(r"\*(?:ŋ̍|m̩)[0-9]", raw):
+        raw = raw[1:]
+        note += "近似，忽略前置星号"
+    if name == "蒼南蒲門" and raw.endswith("<"):
+        raw = raw[:-1]
+        note += "近似，忽略附号"
+    if name == "澳門水上話" and raw == "liu7b1":
+        yield Reading(name, raw, "liu", note="近似，调类未定")
+        return
+    if name == "靖安中源" and raw == "ti42ɛi5":
+        yield Reading(name, raw, "tiɛi", note="近似，音节边界和调类未定")
+        return
+    if name == "國語" and raw == "q":
+        yield Reading(name, raw, "", note="缺少拼音韵母，静音", silent=True)
+        return
+    if name == "東莞東坑" and "/" in raw and any(not has_nucleus(z) for z in raw.split("/")):
+        yield Reading(name, raw, "", note="声韵组合未定，静音", silent=True)
+        return
+    if name == "1860新安" and re.fullmatch(r"`ȵ``[^`]+`", raw):
+        raw = raw.replace("`", "")
+        note += "忽略排版符号"
+    if name == "連城姑田":
+        raw = raw.replace(" ", "")
+    if name == "上杭梨嶺" and raw == "ŋ6~əŋ6":
+        raw = "ŋ6/əŋ6"
+    if name in {"柳林郝家津", "增城", "汕頭"} and "/" in raw:
+        raw = "/".join(p for p in raw.split("/") if p)
+        note += "忽略空方案"
+    if (
+        name in {"無錫", "東莞萬江", "東莞田饒步", "臺灣詔安腔", "臺中東勢", "臺灣南四縣腔"}
+        and raw.endswith(("+", "@"))
+        and not re.search("[0-9]", raw)
+    ):
+        note += "又读" if raw.endswith("+") else "训读"
+        raw = raw[:-1]
+    if name == "1851寧波" and raw == "ʔm":
+        yield Reading(name, raw, "ʔm̩", note="近似成音节鼻音")
+        return
+    if name == "1890新會" and raw == "kʰút":
+        yield Reading(name, raw, "kʰut", note="近似，未定调值")
+        return
     if (
         name not in MULTI
         and raw.endswith(("*", "+", "@", "/", "\\"))
@@ -216,12 +348,18 @@ def readings(name, raw, tones):
             and not has_nucleus(segment)
             and segment not in {"m", "n", "ŋ", "ŋsyll.", "ṁ", "ṅ", "ŋ̇"}
         ):
-            raise ValueError("无确定韵核")
+            yield Reading(scheme, s, "", note="无确定韵核，静音", silent=True)
+            continue
         if not key and segment in {"m", "n"}:
             segment += "̩"
         normalized = local_form(name, segment)
         if normalized != segment:
             explanation += "原表记号规范化"
+        if name in TABLES:
+            plain = approximate(name, normalized)
+            if plain != normalized:
+                explanation += f"近似 {normalized} → {plain}"
+                normalized = plain
         options = (
             variants(name, normalized) if any(c in normalized for c in "~>,") else [normalized]
         )
@@ -278,17 +416,17 @@ def main():
         if len(chosen) != 1:
             p.error("请用 --row 和 --scheme 指明唯一读音")
         item = chosen[0]
-        if not item.segment:
-            p.error(item.note)
         try:
-            reader.segments(item.segment)
+            samples = item.audio(reader, args.pitch)
         except ValueError as e:
             p.error(str(e))
-        if args.pitch is not None and not re.fullmatch("[1-5]+", args.pitch):
-            p.error("演示调值限 1–5")
-        ipa = item.segment + (args.pitch or item.contour)
-        print("自定演示" if args.pitch else "合成", ipa)
-        save(args.wav, reader.synth(ipa))
+        if item.silent:
+            print("静音", item.note)
+        elif args.pitch:
+            print("自定演示", " ".join(s + args.pitch for s in item.segment.split()))
+        else:
+            print("合成", item.ipa)
+        save(args.wav, samples)
 
 
 if __name__ == "__main__":

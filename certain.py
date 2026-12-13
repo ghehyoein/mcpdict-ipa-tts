@@ -11,6 +11,10 @@ def has_nucleus(text):
     return any(c in VOWELS + "̩̍" for c in text)
 
 
+class NoNucleus(ValueError):
+    pass
+
+
 def project(raw, *, bs=False):
     text = raw.strip()
     notes = []
@@ -46,23 +50,31 @@ def project(raw, *, bs=False):
                 i += 1
             if out and out[-1] == "ˀ":
                 out.pop()
-            notes.append("略去 " + text[start:i])
+            if c == "A":
+                out.append("A")
+                notes.append("A 留空")
+            else:
+                notes.append("略去 " + text[start:i])
             continue
         if c in CLOSE or c in "?？*~|/" or c.isspace() or c.isascii() and c.isupper():
             raise ValueError("无法唯一释读")
         out.append(c)
         i += 1
     s = "".join(out)
+    if "A" in s and re.search(r"ə[.．－·-]", s):
+        s = re.sub(r"ə(?=[.．－·-])", "", s)
+        notes.append("略去前缀弱元音")
     if bs:
         s = re.sub("〈([a-zŋɡ]+)〉", r"\1", s)
     if re.search(r"[.．－·-]", s):
         stem = re.sub(r"[－-]s$", "", s)
-        if not has_nucleus(re.split("[.．－·-]", stem)[-1]):
-            raise ValueError("无确定主音节韵核，跳过")
+        main = re.split("[.．－·-]", stem)[-1]
+        if not has_nucleus(main) and "A" not in main:
+            raise NoNucleus("无确定主音节韵核，静音")
         notes.append("保留已知音段，不为边界补音")
         s = re.sub("[.．－·-]", "", s)
-    if not has_nucleus(s):
-        raise ValueError("无确定韵核，跳过")
+    if not has_nucleus(s) and "A" not in s:
+        raise NoNucleus("无确定韵核，静音")
     if s[0] in MODIFIERS or unicodedata.combining(s[0]):
         raise ValueError("附标缺少音段")
     return s, "；".join(notes)
@@ -76,6 +88,11 @@ def prepare(text):
     projected = []
     for token in text.split():
         if re.search(r"[CNSA\[\]［］()（）．·－?？]", token):
-            token = project(token)[0]
+            try:
+                token = project(token)[0]
+            except NoNucleus:
+                if not re.search(r"[CNSA\[［(（]", token):
+                    raise
+                continue
         projected.append(token)
     return " ".join(projected)
