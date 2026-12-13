@@ -11,6 +11,7 @@ from kf_ipa_synth.phonetics import (
     _MANDARIN_FINALS_NARROW,
     mandarin_pinyin_to_narrow_ipa,
 )
+from prosody import select_tone, tone_pair
 from render import VOICES, Reader, norm, save, silence
 from sinoxenic import EAST, convert
 
@@ -71,17 +72,25 @@ class Reading:
     note: str = ""
     silent: bool = False
     sequence: tuple = ()
+    sandhi: str = ""
+    sandhi_sequence: tuple = ()
 
-    def audio(self, reader, pitch=None):
+    def pronunciation(self, sandhi=False):
+        if sandhi and self.sandhi_sequence:
+            return " ".join(self.sandhi_sequence)
+        if sandhi and self.sandhi:
+            return self.segment + self.sandhi
+        return self.ipa
+
+    def audio(self, reader, pitch=None, *, sandhi=False):
         if self.silent:
             return silence()
         if not self.segment:
             raise ValueError(self.note)
         if pitch is not None:
-            if not re.fullmatch("[1-5]+", pitch):
-                raise ValueError("演示调值限 1–5")
-            return reader.synth(" ".join(s + pitch for s in self.segment.split()))
-        return reader.synth(self.ipa)
+            value = select_tone(pitch, sandhi)
+            return reader.synth(" ".join(s + value for s in self.segment.split()))
+        return reader.synth(self.pronunciation(sandhi))
 
     @property
     def ipa(self):
@@ -155,6 +164,9 @@ def compound(name, raw, parts, tones):
         " ".join(x.contour for x in units) if all(x.contour for x in units) else "",
         "分音节转写 " + " ".join(dict.fromkeys(x.note for x in units if x.note)),
         sequence=tuple(x.ipa for x in units),
+        sandhi_sequence=tuple(x.pronunciation(True) for x in units)
+        if any(x.sandhi for x in units)
+        else (),
     )
 
 
@@ -328,13 +340,18 @@ def readings(name, raw, tones):
             raise ValueError("记音格式或附注未定")
         segment, key, mark = m.groups()
         explanation = note
-        category = value = ""
+        category = value = changed = ""
         if key and key in tones:
             value, _, _, label, *_ = tones[key]
             category = key + label
-            if value and not re.fullmatch("[1-5]+", value):
-                explanation += "调值未定，仅读音段"
-                value = ""
+            if value:
+                try:
+                    value, changed = tone_pair(value)
+                except ValueError:
+                    explanation += "调值未定，仅读音段"
+                    value = ""
+                if changed and not value:
+                    explanation += "仅有变调"
         elif name in MULTI or name in {"盛唐", "北宋", "蒙古字韻"}:
             raise ValueError("调类缺失或未登记")
         else:
@@ -365,7 +382,7 @@ def readings(name, raw, tones):
         )
         for j, part in enumerate(options, 1):
             tag = f"{scheme}-{j}" if len(options) > 1 else scheme
-            yield Reading(tag, s, part, category, value, explanation + mark)
+            yield Reading(tag, s, part, category, value, explanation + mark, sandhi=changed)
 
 
 def main():
@@ -376,6 +393,7 @@ def main():
     p.add_argument("--scheme")
     p.add_argument("--row", type=int, help="同字按表中次序从 1 起")
     p.add_argument("--pitch", help="用户指定的演示调值")
+    p.add_argument("--sandhi", action="store_true")
     p.add_argument("--wav", type=Path)
     p.add_argument("--voice", choices=VOICES, default="light")
     args = p.parse_args()
@@ -405,7 +423,11 @@ def main():
             info = dict(row=row, raw=raw, **asdict(item))
             try:
                 reader.segments(item.segment)
-                info["status"] = "表内调值" if item.contour else "仅音段"
+                info["ipa"] = item.pronunciation(args.sandhi)
+                if args.sandhi and (item.sandhi or item.sandhi_sequence):
+                    info["status"] = "表内变调"
+                else:
+                    info["status"] = "表内调值" if item.contour else "仅音段"
             except ValueError as e:
                 info["status"] = str(e) if item.segment else item.note
             print(json.dumps(info, ensure_ascii=False))
@@ -417,15 +439,16 @@ def main():
             p.error("请用 --row 和 --scheme 指明唯一读音")
         item = chosen[0]
         try:
-            samples = item.audio(reader, args.pitch)
+            samples = item.audio(reader, args.pitch, sandhi=args.sandhi)
         except ValueError as e:
             p.error(str(e))
         if item.silent:
             print("静音", item.note)
         elif args.pitch:
-            print("自定演示", " ".join(s + args.pitch for s in item.segment.split()))
+            value = select_tone(args.pitch, args.sandhi)
+            print("自定演示", " ".join(s + value for s in item.segment.split()))
         else:
-            print("合成", item.ipa)
+            print("合成", item.pronunciation(args.sandhi))
         save(args.wav, samples)
 
 

@@ -25,10 +25,19 @@ from clarity import (
 )
 from kf_ipa_synth.baseline import build_condition_from_segments, kf26_and_f0_to_m27
 from kf_ipa_synth.m27_contract import normalize_f0_m27
-from kf_ipa_synth.phonetics import SegmentEvent
+from kf_ipa_synth.phonetics import PHON_FEAT_NAMES_32, SegmentEvent
 from kf_ipa_synth.pose_bank import PoseBank
 from modifiers import ALIASES, register
-from prosody import BASE_HZ, GAP_FRAMES, finish, schedule, shape
+from prosody import (
+    BASE_HZ,
+    GAP_FRAMES,
+    creak_envelope,
+    creak_windows,
+    finish,
+    schedule,
+    select_tones,
+    shape,
+)
 
 M = ROOT / "models"
 VOICES = ("light",)
@@ -138,10 +147,10 @@ class Reader:
             phones = ["ŋ̍"]
         return phones, lengths
 
-    def synth(self, text, hz=BASE_HZ):
+    def synth(self, text, hz=BASE_HZ, *, sandhi=False):
         if not (0 < len(text) <= 400 and 60 <= hz <= 500):
             raise ValueError("请输入 1–400 个字符，基频范围 60–500 Hz")
-        text = prepare(text)
+        text = prepare(select_tones(text, sandhi))
         if not text:
             return silence()
         events = []
@@ -157,16 +166,17 @@ class Reader:
             envelopes.append((len(pitches) * 320, n * 320))
 
         spans = []
+        interruptions = []
         tokens = text.split()
         for pos, syll in enumerate(tokens):
-            syll = syll.translate(str.maketrans("˩˨˧˦˥¹²³⁴⁵", "1234512345"))
-            m = re.fullmatch(r"(.+?)([1-5]+)?", syll)
+            m = re.fullmatch(r"(.+?)([0-6]+)?", syll)
             phones, lengths = self.segments(m[1])
             start = len(pitches)
             attack, tail = schedule(self, phones, lengths, add, add_nasal, len(tokens) > 1)
             n = len(pitches) - start
             pitches[start:] = shape(n, hz, m[2], attack, tail, pos, len(tokens))
             spans.append((start, start + n, attack, tail))
+            interruptions.extend(creak_windows(m[2], start + attack, start + n - tail))
         frames = len(pitches)
         if not frames:
             raise ValueError("IPA 为空")
@@ -195,11 +205,18 @@ class Reader:
         cond, base, *_ = build_condition_from_segments(
             events, frames, f0, lookup, phon_dim=32, mask_override=mask
         )
+        gate = modal_mask(events, frames)
+        if interruptions:
+            features = cond[:, -len(PHON_FEAT_NAMES_32) - 1 : -1]
+            for center, radius in interruptions:
+                region = slice(round(center - radius), round(center + radius))
+                features[region, PHON_FEAT_NAMES_32.index("phonation_creaky")] = 1
+                features[region, PHON_FEAT_NAMES_32.index("phonation_breathy")] = 0
+                gate[region] = 0
         tract = self.tract.run(
             ["x_hat"],
             {"cond": cond[None], "x_base": base[None], "alpha": np.ones(1, "f4")},
         )[0][0]
-        gate = modal_mask(events, frames)
         source(tract, gate)
         retraction(tract, events, spans)
         tip_motion(tract, events, self.bank)
@@ -224,6 +241,8 @@ class Reader:
                 np.interp(np.linspace(0, 1, length), np.linspace(0, 1, len(curve)), curve) / 20
             )
         finish(samples, spans)
+        for center, radius in interruptions:
+            creak_envelope(samples, center, radius)
         for ev in events:
             if not ev.is_sil:
                 continue
@@ -262,6 +281,7 @@ if __name__ == "__main__":
     p.add_argument("ipa")
     p.add_argument("wav")
     p.add_argument("--hz", type=float, default=BASE_HZ)
+    p.add_argument("--sandhi", action="store_true")
     p.add_argument("--shengxian-table", action="store_true", help="嵊縣字表单字调类模式")
     p.add_argument("--voice", choices=VOICES, default="light")
     args = p.parse_args()
@@ -270,5 +290,6 @@ if __name__ == "__main__":
         Reader(voice=args.voice).synth(
             " ".join(citation(x) for x in args.ipa.split()) if args.shengxian_table else args.ipa,
             args.hz,
+            sandhi=args.sandhi,
         ),
     )

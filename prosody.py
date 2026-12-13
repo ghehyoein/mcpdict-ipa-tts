@@ -1,3 +1,5 @@
+import re
+
 import numpy as np
 
 from certain import VOWELS
@@ -30,14 +32,83 @@ AFFRICATES = {
 }
 
 
+def tone_pair(value):
+    m = re.fullmatch(r"([0-6]*)(?:[-/]([0-6]+))?", value)
+    if not m:
+        raise ValueError("调值应为 0–6 或以 /、- 分隔的本调和变调")
+    return m[1], m[2] or ""
+
+
+def select_tone(value, sandhi):
+    base, changed = tone_pair(value)
+    return changed if sandhi and changed else base
+
+
+def select_tones(text, sandhi):
+    text = text.translate(str.maketrans("˩˨˧˦˥⁰¹²³⁴⁵⁶", "123450123456"))
+
+    def choose(m):
+        return select_tone(m[1], sandhi)
+
+    return re.sub(r"(?<=[^\s0-9/-])([0-6]*[-/][0-6]+)(?=\s|$)", choose, text)
+
+
+def creak_windows(tone, attack, end):
+    if not tone or "0" not in tone or end <= attack:
+        return []
+    width = end - attack
+    radius = min(2.0, width * 0.25)
+    result = []
+    for match in re.finditer("0+", tone):
+        fraction = (
+            (match.start() + match.end() - 1) / (2 * (len(tone) - 1)) if len(tone) > 1 else 0.5
+        )
+        position = min(width - radius, max(radius, width * fraction))
+        result.append((attack + position, radius))
+    return result
+
+
+def creak_envelope(samples, center, radius):
+    left = max(0, round((center - radius) * 320))
+    right = min(len(samples), round((center + radius) * 320))
+    t = (np.arange(left, right) / 320 - center) / radius
+    gain = np.interp(
+        t,
+        [-1, -0.77, -0.54, -0.40, -0.27, -0.12, 0.14, 0.32, 0.48, 0.71, 1],
+        [1, 0.86, 0.17, 0.58, 0.23, 0.018, 0.008, 0.35, 0.18, 0.83, 1],
+    )
+    samples[left:right] *= gain
+
+
+def interrupted_pitch(tone, n, hz, attack, end):
+    positions = np.linspace(attack, max(attack, end - 1), len(tone))
+    transition = min(0.25, (positions[-1] - positions[0]) / (2 * len(tone)))
+    times, targets = [], []
+    for i, d in enumerate(tone):
+        if d != "0":
+            times.append(positions[i])
+            targets.append(hz * 2 ** ((int(d) - 3) / 6))
+        elif i and i + 1 < len(tone) and tone[i - 1] != "0" and tone[i + 1] != "0":
+            times.extend([positions[i] - transition, positions[i] + transition])
+            targets.extend([targets[-1], hz * 2 ** ((int(tone[i + 1]) - 3) / 6)])
+    pitch = np.interp(np.arange(n), times, targets) if times else np.full(n, hz, dtype=float)
+    for center, radius in creak_windows(tone, attack, end):
+        t = (np.arange(n) + 0.5 - center) / radius
+        pitch *= np.interp(t, [-1, -0.55, 0, 0.57, 1], [1, 0.79, 0.59, 0.86, 1])
+    return pitch
+
+
 def shape(n, hz, tone, attack, tail, position, count):
     u = np.linspace(0, 1, n)
     first = min(attack, n // 2)
     last = max(first + 1, n - 1 - min(tail, n // 3))
     v = np.clip((np.arange(n) - first) / (last - first), 0, 1)
     if tone:
-        targets = [hz * 2 ** ((int(d) - 3) / 6) for d in tone]
-        pitch = np.interp(v, np.linspace(0, 1, len(targets)), targets)
+        if "0" in tone:
+            pitch = interrupted_pitch(tone, n, hz, attack, n - tail)
+        else:
+            targets = [hz * 2 ** ((int(d) - 3) / 6) for d in tone]
+            pitch = np.interp(v, np.linspace(0, 1, len(targets)), targets)
         offset = np.interp(u, [0, 0.22, 0.56, 0.8, 1], [0.19, 0.09, 0, -0.08, -0.23])
     else:
         pitch = hz

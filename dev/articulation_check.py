@@ -84,7 +84,8 @@ assert [p for p, n, k in events("tθʰaŋ")] == list("tθhaŋ")
 assert np.array_equal(reader.synth("Cᵐ.a"), reader.synth("a"))
 tones = {"1": ["55", "1", "1a", "陰平", ""], "2": ["13/3", "2", "2", "入", ""]}
 assert [o.ipa for o in readings("遼陽", "tsa1/tʂa1", tones)] == ["tsa55", "tʂa55"]
-assert next(readings("焦作", "pa2", tones)).ipa == "pa"
+item = next(readings("焦作", "pa2", tones))
+assert item.ipa == "pa13" and item.pronunciation(True) == "pa3"
 assert next(readings("1792宜興", "a1〚注〛", tones)).ipa == "a55"
 assert not reader.synth("C.").any()
 for s in ("ᶽ", "ᵐ", "ɿ~ʅ", "iᶽːː", "?"):
