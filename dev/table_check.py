@@ -25,7 +25,7 @@ def supported(segment):
 total = Counter()
 with open(sys.argv[2], "w", encoding="utf8") as f:
     w = csv.writer(f, delimiter="\t").writerow
-    keys = ["rows", "pitched", "no_pitch", "segment_error", "format_or_tone_error"]
+    keys = ["rows", "fields", "pitched", "no_pitch", "segment_error", "format_or_tone_error"]
     w(["table", "group", *keys, "segment_examples", "format_examples"])
     for name, info in meta.items():
         if info["地圖集二分區"] == "歷史音":
@@ -37,19 +37,22 @@ with open(sys.argv[2], "w", encoding="utf8") as f:
         for char, raw in entries(root / (name + ".tsv")):
             counts["rows"] += 1
             try:
-                (item,) = readings(name, raw, tones)
+                opts = list(readings(name, raw, tones))
             except ValueError:
+                counts["fields"] += 1
                 counts["format_or_tone_error"] += 1
                 if len(other) < 6:
                     other[raw] = 1
                 continue
-            if not supported(item.segment):
-                counts["segment_error"] += 1
-                if len(missing) < 6:
-                    missing[raw] = 1
-            else:
-                counts["pitched" if item.contour else "no_pitch"] += 1
-        assert counts["rows"] == sum(counts[k] for k in keys[1:])
+            for item in opts:
+                counts["fields"] += 1
+                if not supported(item.segment):
+                    counts["segment_error"] += 1
+                    if len(missing) < 6:
+                        missing[raw] = 1
+                else:
+                    counts["pitched" if item.contour else "no_pitch"] += 1
+        assert counts["fields"] == sum(counts[k] for k in keys[2:])
         total.update(counts)
         total["tables"] += 1
         total["has_pitched"] += int(counts["pitched"] > 0)

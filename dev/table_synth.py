@@ -23,10 +23,17 @@ with open(sys.argv[2], encoding="utf8") as inp, open(sys.argv[3], "w", encoding=
         tones = json.loads(meta[name]["聲調"])
         for char, raw in entries(root / (name + ".tsv")):
             try:
-                (item,) = readings(name, raw, tones)
-                if not item.contour:
+                options = list(readings(name, raw, tones))
+                for item in options:
+                    if not item.contour:
+                        continue
+                    try:
+                        reader.segments(item.segment)
+                    except ValueError:
+                        continue
+                    break
+                else:
                     continue
-                reader.segments(item.segment)
             except ValueError:
                 continue
             try:

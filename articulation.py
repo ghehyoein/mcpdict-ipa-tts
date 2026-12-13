@@ -1,0 +1,163 @@
+import numpy as np
+
+from certain import VOWELS
+from clarity import bounds
+
+IMPLOSIVES = "ɓɗᶑʄɠʛ"
+CLICKS = {
+    "ǀ": (4700, 2200),
+    "ǂ": (3400, 1550),
+    "ǃ": (1700, 1100),
+    "ǁ": (2800, 1900),
+    "ʘ": (1050, 750),
+}
+FRICTION = {
+    "ʋ": (2300, 1250, 0.105),
+    "v": (2900, 1450, 0.15),
+    "β": (1700, 1050, 0.14),
+    "ʑ": (3950, 1150, 0.18),
+    "ʝ": (3100, 900, 0.135),
+    "ʒ": (2600, 950, 0.18),
+    "z": (5200, 1400, 0.18),
+    "f": (4200, 2100, 0.19),
+    "x": (1900, 800, 0.17),
+}
+
+
+def motion(tract, events, bank):
+    for ev in events:
+        a, b = bounds(ev)
+        t = tract[a:b]
+        p = ev.ipa[0]
+        label, _, fric = ev.raw_label.partition(":")
+        u = (np.arange(b - a) + 0.5) / (b - a)
+        if p == "ʀ":
+            shut = bank.raw_lookup_kf26("ɢ", True)
+            opened = bank.raw_lookup_kf26("ʁ")
+            for j, row in enumerate(t):
+                target = shut if j % 2 else opened
+                row[8:10] += (0.70 if j % 2 else 0.38) * (target[8:10] - row[8:10])
+        elif p in "ɢʁχq":
+            t[:, 0] -= 0.1
+            t[:, 8] -= 0.08
+            t[:, 9] += 0.06
+        elif p in IMPLOSIVES:
+            if ev.is_closure:
+                t[:, 1] -= 0.12 + 0.43 * u
+                t[:, 17] -= 0.19 * u
+                t[:, 20] -= 0.18
+            else:
+                t[:, 1] -= 0.24
+                t[:, 17] += 0.12
+        elif p in "ʮʯɿʅ":
+            t[:, 4] += 0.18 if p in "ʮʯ" else -0.04
+            t[:, 10] += -0.1 if p in "ʅʯ" else 0.055
+            t[:, 11] += 0.055
+        if label.startswith("syllable"):
+            core = "ʉ" if "ʷ" in label or p in "vʋβ" else "ɨ"
+            anchor = bank.raw_lookup_kf26(core)
+            t[:, 17:24] += 0.42 * (anchor[17:24] - t[:, 17:24])
+            t[:, 3] -= 0.08
+            if "ʷ" in label:
+                t[:, 4:6] += 0.7 * (anchor[4:6] - t[:, 4:6])
+        if "̃" in label:
+            t[:, 7] = np.maximum(t[:, 7], 0.32)
+        if "̻" in label:
+            t[:, 10] -= 0.12
+            t[:, 12:14] += 0.18
+        if "̠" in label:
+            t[:, 8] -= 0.13
+            t[:, 10] -= 0.15
+        if "̈" in label:
+            t[:, 8:10] *= 0.62
+        if fric:
+            aim = bank.raw_lookup_kf26(fric)
+            columns = slice(4, 6) if fric in "vʋβf" else slice(8, 14)
+            ramp = np.interp(u, [0, 0.3, 0.85, 1], [0.09, 0.32, 0.46, 0.34])
+            t[:, columns] += ramp[:, None] * (aim[columns] - t[:, columns])
+        if label == "tail" and a:
+            pre = tract[max(0, a - 2) : a, 7]
+            pre += (0.22 - pre) * np.linspace(0.14, 0.38, len(pre))
+        if ("̥" in ev.ipa or "̊" in ev.ipa) and p in "mnŋɲɳɱɴlwɹj":
+            t[:, 18:21] += 0.18
+        if ev.is_aspiration and ev.is_voiced:
+            t[:, 18:21] += 0.10
+            t[:, 22] -= 0.06
+        np.clip(t, -1, 1, out=t)
+
+
+def noise(n, centre, width, rng):
+    frequencies = np.fft.rfftfreq(n, 1 / 16000)
+    weight = np.exp(-0.5 * ((frequencies - centre) / width) ** 2)
+    weight *= np.minimum(1, frequencies / 800)
+    shaped = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * weight, n=n)
+    return shaped / (shaped.std() + 1e-8)
+
+
+def detail(samples, events, spans):
+    rng = np.random.default_rng(8153)
+    index = 0
+    for ev in events:
+        a, b = bounds(ev)
+        while a >= spans[index][1]:
+            index += 1
+        start, end, attack, _ = spans[index]
+        p = ev.ipa[0]
+        label, _, fric = ev.raw_label.partition(":")
+        y = samples[a * 320 : b * 320]
+        n = len(y)
+        u = (np.arange(n) + 0.5) / n
+        window = np.sin(np.minimum(1, np.minimum(u, 1 - u) * 6) * np.pi / 2) ** 2
+        nearby = samples[max(start, a - 6) * 320 : min(end, b + 8) * 320].reshape(-1, 320)
+        ref = np.clip(np.max(nearby.std(axis=1)), 0.025, 0.115)
+        level = max(float(y.std()), 1e-6)
+        if label == "tail":
+            y *= np.interp(u, [0, 0.25, 1], [1, 0.54, 0.24])
+        elif label == "lead":
+            y *= 1 - 0.38 * window
+        if fric:
+            centre, width, strength = FRICTION[fric]
+            ramp = np.interp(u, [0, 0.22, 0.74, 1], [0.08, 0.6, 1, 0.75])
+            y += level * strength * ramp * window * noise(n, centre, width, rng)
+        if p == "ʀ":
+            env = np.sqrt(np.mean(y.reshape(-1, 320) ** 2, axis=1) + 1e-10)
+            gains = np.clip(0.47 * ref / env[::2], 1, 6)
+            centres = np.arange(0, b - a, 2) * 320 + 160
+            gain = np.interp(np.arange(n), np.r_[0, centres, n - 1], np.r_[1, gains, 1])
+            y *= gain
+            y += window * noise(n, 1500, 750, rng) * ref * 0.085
+            for j in range(480, n, 640):
+                y[j - 195 : j + 195] *= 1 - 0.88 * np.minimum(1, np.hanning(390) * 1.42)
+        elif p in CLICKS and ev.is_release:
+            centre, width = CLICKS[p]
+            if "ʷ" in ev.ipa:
+                centre *= 0.8
+            pulse = noise(n, centre, width, rng)
+            x = np.maximum(0, np.arange(n) - 20)
+            pulse *= (1 - np.exp(-x / 4)) * np.exp(-x / 65)
+            y += pulse * (0.34 / (np.max(abs(pulse)) + 1e-8))
+        elif p in IMPLOSIVES:
+            if ev.is_closure:
+                y *= 1 + window * (np.clip(0.34 * ref / level, 1, 3.5) - 1) * (0.5 + u)
+            elif ev.is_release:
+                y *= 1 + 0.32 * window
+                y += window * np.exp(-4 * u) * ref * 0.29 * noise(n, 1400, 900, rng)
+        elif p in "χʁ":
+            y += window * ref * (0.18 if p == "χ" else 0.09) * noise(n, 1550, 700, rng)
+        elif p in "ɢq" and ev.is_release:
+            y += window * ref * 0.28 * noise(n, 1700, 875, rng)
+        elif ev.is_aspiration and ev.is_voiced:
+            y += window * ref * 0.1 * noise(n, 1700, 1150, rng)
+        elif p in "mnŋɲɳɱɴlwɹj" and not ev.is_voiced:
+            y += window * ref * 0.086 * noise(n, 1350, 950, rng)
+        elif p in "ʮʯɿʅ":
+            y += window * level * 0.048 * noise(n, 2950 if p in "ʅʯ" else 4700, 1100, rng)
+        if label.startswith("syllable"):
+            y *= 1 + window * (np.clip(0.036 / level, 1, 3.5) - 1)
+        if (
+            start < a < start + attack
+            and not (ev.is_closure or ev.is_aspiration or ev.is_release or label)
+            and p not in VOWELS + "rɾʀ"
+        ):
+            gain = np.clip(ref * (0.29 if ev.is_voiced else 0.18) / level, 1, 2.4)
+            y *= 1 + window * (gain - 1)

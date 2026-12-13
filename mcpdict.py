@@ -4,7 +4,7 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from certain import project
+from certain import has_nucleus, project
 from kf_ipa_synth.phonetics import (
     _MANDARIN_FINALS_NARROW,
     mandarin_pinyin_to_narrow_ipa,
@@ -115,22 +115,50 @@ def readings(name, raw, tones):
     if name == "西儒耳目資" and re.fullmatch(r"`[^`]+`", raw):
         note = "原表灰字，非口语实读"
         raw = raw[1:-1]
+    if name in {"1792宜興", "分韻撮要", "1600福州", "蘇州評彈"}:
+        raw = re.sub(r"〚[^〚〛]*〛$", "", raw)
+    if name == "東干甘肅話":
+        raw = re.sub(r"/[А-Яа-яЁёҮүҖҗҢңӘәЎўҒғ]+$", "", raw)
     fields = raw.split("/")
-    schemes = MULTI.get(name, [name])
+    if name not in MULTI and len(fields) > 1:
+        if not all(re.fullmatch(r"[^0-9\s]+[0-9]+[a-z]?[-=]?", f) for f in fields):
+            raise ValueError("多方案需按来源解释")
+        schemes = [f"{name}-{i + 1}" for i in range(len(fields))]
+    else:
+        schemes = MULTI.get(name, [name])
     if len(fields) != len(schemes):
         raise ValueError("多方案需按来源解释")
     for scheme, s in zip(schemes, fields):
         m = re.fullmatch(r"([^\d\s]+?)([0-9]+[a-z]?)([-=]?)", s)
-        if not m or m[2] not in tones:
+        if not m:
+            if name in {
+                "曲靖",
+                "1851寧波",
+                "1880台州",
+                "1884新甯",
+                "1890新會",
+                "党項",
+                "越劇",
+            } and re.fullmatch(r"[^\d\s]+", s):
+                yield Reading(scheme, s, s, note="未注调值")
+                continue
+            raise ValueError("调类缺失或未登记")
+        if m[2] not in tones:
             raise ValueError("调类缺失或未登记")
         value, _, _, label, *_ = tones[m[2]]
+        explanation = note
         if value and not re.fullmatch("[1-5]+", value):
-            raise ValueError("特殊调值需另行释读")
+            explanation += "调值未定，仅读音段"
+            value = ""
         segment = m[1]
         if name in ("普通話", "國語"):
             segment = pinyin(segment)
-            note = "按普通话拼音规则近似转写，未校准地区差别"
-        yield Reading(scheme, s, segment, m[2] + label, value, note + m[3])
+            explanation = "按普通话拼音规则近似转写，未校准地区差别"
+        if "~" in segment and all(has_nucleus(part) for part in segment.split("~")):
+            for j, part in enumerate(segment.split("~"), 1):
+                yield Reading(f"{scheme}-{j}", s, part, m[2] + label, value, explanation + m[3])
+        else:
+            yield Reading(scheme, s, segment, m[2] + label, value, explanation + m[3])
 
 
 def main():

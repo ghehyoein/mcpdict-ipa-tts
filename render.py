@@ -11,6 +11,7 @@ import onnxruntime as ort
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
+from articulation import detail, motion
 from certain import prepare
 from clarity import (
     contacts,
@@ -25,6 +26,7 @@ from kf_ipa_synth.baseline import build_condition_from_segments, kf26_and_f0_to_
 from kf_ipa_synth.m27_contract import normalize_f0_m27
 from kf_ipa_synth.phonetics import SegmentEvent
 from kf_ipa_synth.pose_bank import PoseBank
+from modifiers import ALIASES, register
 from prosody import BASE_HZ, finish, schedule, shape
 
 M = ROOT / "models"
@@ -73,6 +75,7 @@ class Reader:
                 self.cfg["blend"][key] = action["blend"]
         for k in ("tʂ", "tʂʰ", "dʐ", "dʐʰ", "dʐʱ"):
             self.keys[k] = k
+        self.extra = register(self)
         self.initial = {}
         for key in self.keys:
             self.initial.setdefault(key[0], []).append(key)
@@ -81,7 +84,8 @@ class Reader:
         self.speaker = np.zeros(512, dtype=np.float32)
 
     def parse(self, s):
-        s = norm(s)
+        s = norm(s.translate(ALIASES))
+        s = re.sub(r"([̥̃])\1+", r"\1", s)
         paths = {len(s): []}
         for i in range(len(s) - 1, -1, -1):
             candidates = [
@@ -107,6 +111,8 @@ class Reader:
                 lengths[len(phones) - 1] = 2 if part == "ː" else 1.5
             elif part:
                 phones.extend(self.parse(part))
+        if all(self.extra.get(k, {}).get("reduced") for k in phones):
+            raise ValueError("上标缺少音段")
         if phones == ["ŋ"]:
             phones = ["ŋ̍"]
         return phones, lengths
@@ -170,6 +176,7 @@ class Reader:
         source(tract, gate)
         retraction(tract, events, spans)
         tip_motion(tract, events, self.bank)
+        motion(tract, events, self.bank)
         rng = np.random.default_rng(20261122)
         samples = self.vox.run(
             None,
@@ -183,6 +190,7 @@ class Reader:
         periodic_smooth(samples, pitches, gate)
         contacts(samples, events)
         ease_h(samples, events)
+        detail(samples, events, spans)
         for offset, length in envelopes:
             curve = self.cfg["nasal_db"]
             samples[offset : offset + length] *= 10 ** (

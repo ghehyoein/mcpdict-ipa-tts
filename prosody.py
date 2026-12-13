@@ -2,9 +2,12 @@ import numpy as np
 
 from certain import VOWELS
 from kf_ipa_synth.phonetics import is_ipa_stop, is_ipa_voiced
+from modifiers import AFFRICATES as EXTRA_AFFRICATES
+from modifiers import NASALS, actions_for
 
 BASE_HZ = 176
 AFFRICATES = {
+    *EXTRA_AFFRICATES,
     "ts",
     "dz",
     "tʂ",
@@ -47,9 +50,24 @@ def shape(n, hz, tone, attack, tail, position, count):
 
 
 def schedule(r, phones, lengths, add, add_nasal, linked):
-    actions = [r.history.get(key) or r.gestures.get(key, {}) for key in phones]
+    actions = actions_for(r, phones)
+    if any(a.get("attached") for a in actions):
+        lengths = lengths.copy()
+        for i, a in enumerate(actions):
+            if a.get("attached") and i in lengths:
+                if i - 1 in lengths:
+                    raise ValueError("重复的长度符号")
+                lengths[i - 1] = lengths.pop(i)
+        keep = [i for i, a in enumerate(actions) if not a.get("attached")]
+        lengths = {j: lengths[i] for j, i in enumerate(keep) if i in lengths}
+        phones = [phones[i] for i in keep]
+        actions = [actions[i] for i in keep]
     base = [a.get("phone", k) for k, a in zip(phones, actions)]
-    vowels = [i for i, p in enumerate(base) if p[0] in VOWELS or p in ("l̩", "m̩", "n̩", "ɲ̩", "ŋ̍")]
+    vowels = [
+        i
+        for i, p in enumerate(base)
+        if actions[i].get("syllabic") or p[0] in VOWELS or p in ("l̩", "m̩", "n̩", "ɲ̩", "ŋ̍")
+    ]
     nucleus = next(
         (i for i in vowels if actions[i].get("length", 1) >= 0.5), vowels[0] if vowels else 0
     )
@@ -59,11 +77,18 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
 
     def emit(phone, n, **kw):
         nonlocal frame
+        if label:
+            kw.setdefault("raw_label", label)
         add(phone, max(1, n), **kw)
         frame += max(1, n)
 
     attack = tail = 0
     for i, (ph, a) in enumerate(zip(base, actions)):
+        label = a.get("adjustment", "")
+        if a.get("friction"):
+            label += ":" + a["friction"]
+        if a.get("syllabic"):
+            label = "syllable" + ("ʷ" if a.get("rounded") else "") + label
         if i == nucleus:
             attack = frame
         factor = lengths.get(i, 1) * a.get("length", 1)
@@ -72,18 +97,45 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
             a = dict(a, breathy=True)
         voiced = is_ipa_voiced(ph)
         if a.get("pre"):
-            emit("ʔ", 2, is_closure=True, is_voiced=False)
+            emit("ʔ", 2, is_closure=True, is_voiced=False, raw_label="")
         asp = a.get("asp", False)
-        if ph == "ŋ̍":
+        if a.get("prefix"):
+            prefix = a["prefix"]
+            emit(
+                prefix,
+                2,
+                is_voiced=is_ipa_voiced(prefix),
+                is_closure=is_ipa_stop(prefix),
+                raw_label="lead",
+            )
+        if a.get("reduced"):
+            weak = phones[i] in NASALS and i > end
+            emit(
+                ph,
+                2 if weak or i == 0 or ph in "nlmŋ" else 1,
+                is_voiced=voiced,
+                is_closure=ph == "ʔ",
+                raw_label="tail" if weak else "lead",
+            )
+        elif a.get("syllabic") and ph != "r":
+            emit(ph, round((10 if linked else 12) * factor), is_voiced=voiced)
+        elif a.get("unreleased"):
+            emit(ph, round(3 * factor), is_closure=True, is_voiced=voiced)
+        elif ph == "ŋ̍":
             n = round(factor * (14 if linked else 19))
             add_nasal(n)
             emit("ŋ", n, is_voiced=True)
         elif ph in ("l̩", "m̩", "n̩", "ɲ̩"):
             emit(ph[0], round(11 * factor), is_voiced=True)
+        elif ph.startswith("ʀ"):
+            beats = max(2, round((2 if linked or i > end else 3) * factor))
+            emit(ph, 2 * beats + 1, is_voiced=voiced)
         elif ph.startswith("ɾ"):
             emit(ph, max(3, round(3 * factor)), is_voiced=voiced)
         elif ph.startswith("r"):
-            beats = max(2, round((2 if linked or i > end else 3) * factor))
+            beats = max(
+                2, round((5 if a.get("syllabic") else 2 if linked or i > end else 3) * factor)
+            )
             emit(ph, 2 * beats + 1, is_voiced=voiced)
         elif ph[0] in VOWELS:
             frames = 10 if linked else 12
@@ -98,6 +150,8 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
                     frames = 6 if "length" not in a else 9
                 else:
                     frames -= 1
+            if a.get("offglide"):
+                frames -= 3
             emit(ph, round(frames * factor), is_voiced="̥" not in ph and "̊" not in ph)
         elif ph == "t͡ʃʰ" or ph.rstrip("ʰ") in AFFRICATES:
             stop, fric = ph.replace("͡", "").rstrip("ʰ")
@@ -110,7 +164,12 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
             if i > end or "̚" in ph or ph.startswith("ʔ"):
                 emit(stop, round((3 if i > end else 2) * factor), is_closure=True, is_voiced=voiced)
             else:
-                emit(stop, round(2 * factor), is_closure=True, is_voiced=voiced)
+                emit(
+                    stop,
+                    round((3 if stop[0] in "ɓɗᶑʄɠʛ" else 2) * factor),
+                    is_closure=True,
+                    is_voiced=voiced,
+                )
                 emit(stop, 1, is_release=True, is_voiced=voiced)
         else:
             dur = 4
@@ -125,6 +184,8 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
             if "̥" in ph or "̊" in ph:
                 dur = max(4, dur)
             emit(ph, round(dur * factor), is_voiced=voiced)
+        if a.get("offglide"):
+            emit(a["offglide"], 3, is_voiced=True)
         if a.get("breathy"):
             emit("ɦ", 2, is_voiced=True, is_aspiration=True)
         if asp:

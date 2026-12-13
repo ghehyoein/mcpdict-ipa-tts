@@ -4,7 +4,7 @@ import unicodedata
 VOWELS = "aeiouyɑɐɒæɛəɘɚɜɞɤɨɪɔɵøœɶʊʌʉɯɝʏɿᴇʅʯʮᴀ"
 OPEN = {"[": "]", "［": "］", "(": ")", "（": "）"}
 CLOSE = set(OPEN.values())
-MODIFIERS = "ʰʱʲʷˠˤːˑ˞ʼ"
+MODIFIERS = "ʰʱʲʷˠˤːˑ˞ʼᶹᵝᶽᶨᶾᵛᶻᶠˣⁿᵑᵐᵇᵈᶢᵍᵗˡⱼ"
 
 
 def has_nucleus(text):
