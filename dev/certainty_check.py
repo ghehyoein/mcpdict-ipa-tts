@@ -25,6 +25,11 @@ cases = {
     "Cə．ləŋ": "ələŋ",
     "（［m］ə．）ruʔ": "ruʔ",
     "[a]ca": "ca",
+    "Cə．ts［a］mʔ": "tsAmʔ",
+    "[a]ʔ": "Aʔ",
+    "［k］r［ə］m": "rAm",
+    "［sə－l］［ə］m": "Am",
+    "kr［ə］m": "krAm",
     "s－［q］ʷi［n|ŋ］－s": "sis",
 }
 for raw, expected in cases.items():
@@ -33,7 +38,7 @@ for raw, expected in cases.items():
     assert np.array_equal(r.synth(raw), r.synth(expected)), raw
 assert r.segments("ca")[0][0] == "c"
 assert not np.array_equal(r.synth("ca"), r.synth("Ca"))
-for raw in ("C.", "［k］", "t（ə）m", "Cə．ts［a］mʔ", "[a]ʔ", "A", "C. A"):
+for raw in ("C.", "［k］", "t（ə）m", "［m］ˤ［ə］［n］", "［l］［u］", "A", "C. A"):
     audio = r.synth(raw)
     assert len(audio) == 3840 and not audio.any(), raw
     if " " not in raw:

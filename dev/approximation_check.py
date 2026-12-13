@@ -71,7 +71,7 @@ for raw in ("A", "C.", "［t．qʰ］（r）A", "［ɢ］（r）A"):
     assert item.silent and not item.segment
     assert not np.any(r.synth(raw)) and not item.audio(r).any()
 a, b = readings("羅定泗綸", "ʂit7?/ȵit7", tones)
-assert a.silent and b.ipa == "ȵit55" and a.scheme != b.scheme
+assert a.ipa == "ʂit55" and b.ipa == "ȵit55" and a.scheme != b.scheme
 assert [i.ipa for i in readings("鶴山沙坪", "tut,yt7", tones)] == ["tut55", "yt55"]
 assert r.segments("c")[0] == ["c"]
 assert not np.array_equal(r.synth("ca"), r.synth("Ca"))
@@ -81,4 +81,33 @@ for s in ("a?", "A/ka", "[ʔ", "a~i", "x❌a"):
     except ValueError:
         continue
     raise AssertionError(s)
+for name, raw, expected in [
+    ("國語", "q", "tɕʰ"),
+    ("鄭張上古", "spʰrins?", "spʰrins"),
+    ("高雄", "hngh", "hŋ̍ʔ"),
+    ("揚州", "suəʔ7(?)", "suəʔ55"),
+    ("臨湘詹橋", "mo?7", "mo55"),
+    ("象山爵溪", "pʰ53变调襻纽~ᴇ5", "pʰ53 ᴇ5"),
+]:
+    (item,) = readings(name, raw, tones)
+    assert item.original == raw and item.ipa == expected and item.audio(r).any()
+for name, raw in [
+    ("榮成崖頭", "l"),
+    ("固原", "ʐl"),
+    ("固原", "r"),
+    ("陽新木港", "z"),
+    ("化州", "ʔ"),
+    ("劍閣江口", "tʂʰ"),
+    ("寧城八里罕", "tɕ̃"),
+    ("1884新甯", "tl"),
+    ("禹州", "d"),
+]:
+    (item,) = readings(name, raw, tones)
+    assert item.ipa == raw and np.array_equal(item.audio(r), r.synth(raw))
+for name, raw in [("白－沙上古", "［ɢ［（r）ə［r］"), ("禹州", ","), ("大安", "̃"), ("青島", "?")]:
+    (item,) = readings(name, raw, tones)
+    assert item.silent and not item.audio(r).any()
+kinds = list(readings("東莞東坑", "t/tsai/i1", tones))
+assert [x.ipa for x in kinds] == ["tai55", "tsi55"] and kinds[0].scheme != kinds[1].scheme
+assert np.array_equal(r.synth("kr［ə］m"), r.synth("krAm"))
 print("passed")

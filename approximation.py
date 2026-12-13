@@ -1,6 +1,15 @@
 import re
 import unicodedata
 
+DONGKENG = {
+    "h/jau/ɔ1": ("hau1", "jɔ1"),
+    "tsʰ/tsu5/tsʰ/tsu6": ("tsʰu5", "tsu6"),
+    "pʰ/fɐu/u5/pʰ/fɐu/u6": ("pʰɐu5", "fu6"),
+    "ts/tsʰək8": ("tsək8", "tsʰək8"),
+    "t/tsai/i1": ("tai1", "tsi1"),
+    "t/niu3/t/niu5": ("tiu3", "niu5"),
+}
+
 REPLACEMENTS = {
     "ǫ": "o",
     "ş": "ʂ",

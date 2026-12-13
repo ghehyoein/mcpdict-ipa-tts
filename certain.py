@@ -16,6 +16,21 @@ class NoNucleus(ValueError):
 
 
 def project(raw, *, bs=False):
+    try:
+        return _project(raw, bs)
+    except NoNucleus:
+        if not bs:
+            raise
+        main = raw.strip().partition(" ")[0]
+        matches = list(re.finditer(r"\[[aeiouə][jkw]?\]|［[aeiouə][jkw]?］", main))
+        if not matches:
+            raise
+        m = matches[-1]
+        segment, note = _project(main[: m.start()] + "A" + main[m.end() :], True)
+        return segment, "略去 " + m[0] + "；" + note
+
+
+def _project(raw, bs):
     text = raw.strip()
     notes = []
     if bs:
@@ -89,7 +104,7 @@ def prepare(text):
     for token in text.split():
         if re.search(r"[CNSA\[\]［］()（）．·－?？]", token):
             try:
-                token = project(token)[0]
+                token = project(token, bs="［" in token or "[" in token)[0]
             except NoNucleus:
                 if not re.search(r"[CNSA\[［(（]", token):
                     raise

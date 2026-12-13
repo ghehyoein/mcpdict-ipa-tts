@@ -51,7 +51,7 @@ for name, raw, expected in [
         x = r.synth(o.ipa)
         assert np.isfinite(x).all() and x.std() > 0.001
 (uncertain,) = readings("北京", "ma1?", tones)
-assert uncertain.silent and not uncertain.audio(r).any()
+assert uncertain.ipa == "ma33" and uncertain.audio(r).any()
 for name, raw in [
     ("越南", "hoc"),
     ("越南", "giang?"),

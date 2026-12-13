@@ -4,7 +4,7 @@ import re
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from approximation import TABLES, approximate
+from approximation import DONGKENG, TABLES, approximate
 from certain import NoNucleus, has_nucleus, project
 from jyutping import hong_kong
 from kf_ipa_synth.phonetics import (
@@ -171,6 +171,17 @@ def compound(name, raw, parts, tones):
 
 
 def readings(name, raw, tones):
+    if name == "國語" and raw == "q":
+        yield Reading(name, raw, "tɕʰ", note="国语注音 ˙ㄑ")
+        return
+    if name == "高雄" and raw == "hngh":
+        yield Reading(name, raw, "hŋ̍ʔ", note="台罗近似，未标调值")
+        return
+    if name == "東莞東坑" and raw in DONGKENG:
+        for i, form in enumerate(DONGKENG[raw], 1):
+            for item in readings(name, form, tones):
+                yield replace(item, scheme=f"{name}-{i}", original=raw, note="近似，按原表顺序配对")
+        return
     if name in EAST:
         yield from convert(name, raw, tones, Reading)
         return
@@ -217,7 +228,12 @@ def readings(name, raw, tones):
         for i, original in enumerate(forms):
             scheme = ("後期" if i else "本音") if name == "鄭張上古" else name
             try:
-                segment, note = project(original, bs=name == "白－沙上古")
+                form = original
+                if name == "鄭張上古" and original in {"ɡren*", "spʰrins?"}:
+                    form = original[:-1]
+                segment, note = project(form, bs=name == "白－沙上古")
+                if form != original:
+                    note = "近似，原表存疑；" + note
             except NoNucleus as exc:
                 yield Reading(scheme, original, "", note=str(exc), silent=True)
                 continue
@@ -261,7 +277,22 @@ def readings(name, raw, tones):
                 for item in readings(name, option, tones):
                     yield replace(item, scheme=f"{name}-{index}")
         else:
-            yield Reading(name, raw, "", note="原表存疑，静音", silent=True)
+            plain = re.sub(r"[（(][?？][）)]|[?？]", "", raw)
+            if not plain or not plain.strip("0123456789"):
+                yield Reading(name, raw, "", note="缺少音段，静音", silent=True)
+            else:
+                for item in readings(name, plain, tones):
+                    yield replace(item, original=raw, note="略去问号；" + item.note)
+        return
+    if name == "象山爵溪" and raw == "pʰ53变调襻纽~ᴇ5":
+        yield Reading(
+            name,
+            raw,
+            "pʰ ᴇ",
+            contour="53 5",
+            sequence=("pʰ53", "ᴇ5"),
+            note="仅读原字段中的两段记音",
+        )
         return
     if name == "象山爵溪" and "变调" in raw:
         yield Reading(name, raw, "", note="变调说明混入音标，静音", silent=True)
@@ -280,9 +311,6 @@ def readings(name, raw, tones):
         return
     if name == "靖安中源" and raw == "ti42ɛi5":
         yield Reading(name, raw, "tiɛi", note="近似，音节边界和调类未定")
-        return
-    if name == "國語" and raw == "q":
-        yield Reading(name, raw, "", note="缺少拼音韵母，静音", silent=True)
         return
     if name == "東莞東坑" and "/" in raw and any(not has_nucleus(z) for z in raw.split("/")):
         yield Reading(name, raw, "", note="声韵组合未定，静音", silent=True)
@@ -365,6 +393,27 @@ def readings(name, raw, tones):
             and not has_nucleus(segment)
             and segment not in {"m", "n", "ŋ", "ŋsyll.", "ṁ", "ṅ", "ŋ̇"}
         ):
+            if segment in {
+                "l",
+                "t",
+                "k",
+                "d",
+                "ɬ",
+                "ʐ",
+                "r",
+                "ʂ",
+                "z",
+                "ȵ",
+                "ɭ",
+                "ʔ",
+                "ʐl",
+                "tl",
+                "tɕ̃",
+                "tʂʰ",
+                "hm",
+            }:
+                yield Reading(scheme, s, segment, note=explanation + "按原音段，不补韵核")
+                continue
             yield Reading(scheme, s, "", note="无确定韵核，静音", silent=True)
             continue
         if not key and segment in {"m", "n"}:
