@@ -33,15 +33,25 @@ for mark in ("t̙", "kˤ"):
     marked = [event(0, mark), event(1, "r"), event(2, "a")]
     tract.fill(0)
     retraction(tract, marked, [(0, 30, 20, 0)])
-    assert np.array_equal(np.flatnonzero(tract.any(axis=0)), [0, 1, 8, 9])
-    assert tract[20, 8] < tract[24, 8] < tract[29, 8] == 0
+    assert np.array_equal(np.flatnonzero(tract.any(axis=0)), [0, 1, 3, 8, 9])
+    assert tract[20, 8] < tract[25, 8] < tract[29, 8] < 0
     assert not tract[:20].any()
     tract.fill(0)
     retraction(tract, marked, [(0, 20, 0, 0), (20, 30, 0, 0)])
     assert not tract.any()
-    for vowel in ("aˤ", "a̘", "a̙"):
-        retraction(tract, [*marked[:2], event(2, vowel)], [(0, 30, 20, 0)])
-        assert not tract.any()
+    retraction(tract, [*marked[:2], event(2, "a̘")], [(0, 30, 20, 0)])
+    assert not tract.any()
+    for vowel in ("aˤ", "a̙", "oˤ"):
+        direct = np.zeros_like(tract)
+        combined = np.zeros_like(tract)
+        retraction(direct, [event(2, vowel)], [(20, 30, 0, 0)])
+        retraction(combined, [*marked[:2], event(2, vowel)], [(0, 30, 20, 0)])
+        assert direct[25, 8] < direct[20, 8] < 0
+        if mark[-1] == vowel[-1]:
+            assert np.array_equal(combined, direct)
+        else:
+            assert combined[20, 8] < direct[20, 8]
+        assert (direct[25, 5] > 0) == vowel.startswith("o")
 t = np.arange(9600) / 16000
 for hz in [60, 176, 500]:
     y = np.sin(2 * np.pi * t * hz) + 0.09 * np.sin(2 * np.pi * t * 3411)

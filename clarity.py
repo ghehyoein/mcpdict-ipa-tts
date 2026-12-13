@@ -70,7 +70,7 @@ def periodic_smooth(x, pitches, gate):
 
 def retraction(tract, events, spans):
     starts = {start for start, *_ in spans}
-    columns = [KF26_INDEX[k] for k in ("HX", "HY", "TCX", "TCY")]
+    columns = [KF26_INDEX[k] for k in ("HX", "HY", "JA", "LD", "TCX", "TCY")]
     pending = None
     for ev in events:
         a, b = bounds(ev)
@@ -82,16 +82,37 @@ def retraction(tract, events, spans):
             elif "̙" in ev.ipa and pending is None:
                 pending = "̙"
             continue
-        mark, pending = pending, None
-        if not mark or ev.ipa[0] in "ʅʯʮɿ" or "̙" in ev.ipa or "ˤ" in ev.ipa:
+        onset, pending = pending, None
+        if ev.ipa[0] in "ʅʯʮɿ" or "̘" in ev.ipa:
             continue
-        if mark == "ˤ":
-            delta = [-0.16, 0.10, -0.15, -0.10]
-        else:
-            delta = [-0.10, 0.085, -0.09, -0.055]
-        n = min(9, b - a)
-        ramp = np.cos(np.linspace(0, np.pi / 2, n)) ** 2
-        tract[a : a + n, columns] = np.clip(tract[a : a + n, columns] + ramp[:, None] * delta, -1, 1)
+        direct = "ˤ" if "ˤ" in ev.ipa else "̙" if "̙" in ev.ipa else None
+        if not (direct or onset):
+            continue
+        t = (np.arange(b - a) + 0.5) / (b - a)
+        shift = np.zeros((b - a, len(columns)))
+        if direct:
+            hold = 0.8 + 0.2 * np.sin(np.pi * t)
+            if direct == "̙":
+                hold *= 0.7
+            shift += hold[:, None] * [-0.10, 0.09, -0.035, 0, -0.09, -0.08]
+        if onset and onset != direct:
+            if onset == "ˤ":
+                delta = [-0.26, 0.18, -0.08, 0, -0.23, -0.19]
+            else:
+                delta = [-0.19, 0.14, -0.055, 0, -0.15, -0.14]
+            spread = np.interp(t, [0, 0.24, 0.62, 0.88, 1], [1, 1, 0.76, 0.27, 0])
+            if direct:
+                spread *= 0.55
+            shift += spread[:, None] * delta
+        if ev.ipa[0] in "ouɔʊ":
+            shift[:, 1] *= 1.65
+            shift[:, 3] = -0.28 * shift[:, 0]
+            shift[:, 4] *= 0.85
+            shift[:, 5] *= 2.15
+        elif ev.ipa[0] in "aɑ":
+            shift[:, 1] *= 1.3
+            shift[:, 4] *= 0.8
+        tract[a:b, columns] = np.clip(tract[a:b, columns] + shift, -1, 1)
 
 
 def tip_motion(tract, events, bank):
