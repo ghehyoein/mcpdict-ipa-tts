@@ -1,0 +1,195 @@
+{
+  "ʅ": {
+    "phone": "ʅ",
+    "blend": [
+      "ɨ",
+      "ʐ",
+      0.72
+    ]
+  },
+  "ʯ": {
+    "phone": "ʯ",
+    "blend": [
+      "ʉ",
+      "ʐʷ",
+      0.72
+    ]
+  },
+  "ʮ": {
+    "phone": "ʮ",
+    "blend": [
+      "ʉ",
+      "zʷ",
+      0.72
+    ]
+  },
+  "ᵊ": {
+    "phone": "ə",
+    "length": 0.3
+  },
+  "ᵚ": {
+    "phone": "ɯ",
+    "length": 0.3
+  },
+  "ᶤ": {
+    "phone": "ɨ",
+    "length": 0.3
+  },
+  "ᶤʷ": {
+    "phone": "ɨʷ",
+    "length": 0.3
+  },
+  "bʱ": {
+    "phone": "b",
+    "breathy": true
+  },
+  "dʱ": {
+    "phone": "d",
+    "breathy": true
+  },
+  "ɡʱ": {
+    "phone": "ɡ",
+    "breathy": true
+  },
+  "zʱ": {
+    "phone": "z",
+    "breathy": true
+  },
+  "ȡʱ": {
+    "phone": "ȡ",
+    "breathy": true
+  },
+  "ʐʱ": {
+    "phone": "ʐ",
+    "breathy": true
+  },
+  "ʒʱ": {
+    "phone": "ʒ",
+    "breathy": true
+  },
+  "ʑʱ": {
+    "phone": "ʑ",
+    "breathy": true
+  },
+  "dzʱ": {
+    "phone": "dz",
+    "breathy": true
+  },
+  "dʒʱ": {
+    "phone": "dʒ",
+    "breathy": true
+  },
+  "dʑʱ": {
+    "phone": "dʑ",
+    "breathy": true
+  },
+  "ˀj": {
+    "phone": "j",
+    "pre": true
+  },
+  "ˀɰ": {
+    "phone": "ɰ",
+    "pre": true
+  },
+  "ˀɥ": {
+    "phone": "ɥ",
+    "pre": true
+  },
+  "ŋ̥ʰ": {
+    "phone": "ŋ̥",
+    "asp": true
+  },
+  "r̥ʰ": {
+    "phone": "r̥",
+    "asp": true
+  },
+  "ɻʰ": {
+    "phone": "ɻ",
+    "asp": true
+  },
+  "ʐʰ": {
+    "phone": "ʐ",
+    "asp": true
+  },
+  "ɻʲʰ": {
+    "phone": "ɻʲ",
+    "asp": true
+  },
+  "ʐʲʰ": {
+    "phone": "ʐʲ",
+    "asp": true
+  },
+  "ɻˤʰ": {
+    "phone": "ɻˤ",
+    "asp": true
+  },
+  "ʐˤʰ": {
+    "phone": "ʐˤ",
+    "asp": true
+  },
+  "kʷˤʰ": {
+    "phone": "kʷˤ",
+    "asp": true
+  },
+  "qʷˤʰ": {
+    "phone": "qʷˤ",
+    "asp": true
+  },
+  "kʷʰˤ": {
+    "phone": "kʷˤ",
+    "asp": true
+  },
+  "qʷʰˤ": {
+    "phone": "qʷˤ",
+    "asp": true
+  },
+  "ẘˤ": {
+    "phone": "w̥ˤ"
+  },
+  "w̥ˤ": {
+    "phone": "w̥ˤ"
+  },
+  "r̊ˤ": {
+    "phone": "r̥ˤ"
+  },
+  "r̥ˤ": {
+    "phone": "r̥ˤ"
+  },
+  "ŋ̊ˤ": {
+    "phone": "ŋ̥ˤ"
+  },
+  "ẘ": {
+    "phone": "w̥"
+  },
+  "ɕʰʷ": {
+    "phone": "ɕʷ",
+    "asp": true
+  },
+  "ˀmʲ": {
+    "phone": "mʲ",
+    "pre": true
+  },
+  "ˀŋʲ": {
+    "phone": "ŋʲ",
+    "pre": true
+  },
+  "ˀʋʲ": {
+    "phone": "ʋʲ",
+    "pre": true
+  },
+  "ɢʷˤ": {
+    "phone": "ɢʷˤ"
+  },
+  "ŋ̥ʰʷ": {
+    "phone": "ŋ̥ʷ",
+    "asp": true
+  },
+  "ʔ̙": {
+    "phone": "ʔ̙",
+    "offset": [
+      "ʔ",
+      "ɦ̙",
+      "ɦ"
+    ]
+  }
+}

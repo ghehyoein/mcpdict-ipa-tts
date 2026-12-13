@@ -1,0 +1,1579 @@
+{
+ "ă": {
+  "phone": "a",
+  "length": 0.55
+ },
+ "a̯": {
+  "phone": "a",
+  "length": 0.4
+ },
+ "ĕ": {
+  "phone": "e",
+  "length": 0.55
+ },
+ "e̯": {
+  "phone": "e",
+  "length": 0.4
+ },
+ "ĭ": {
+  "phone": "i",
+  "length": 0.55
+ },
+ "i̯": {
+  "phone": "i",
+  "length": 0.4
+ },
+ "ŏ": {
+  "phone": "o",
+  "length": 0.55
+ },
+ "o̯": {
+  "phone": "o",
+  "length": 0.4
+ },
+ "ŭ": {
+  "phone": "u",
+  "length": 0.55
+ },
+ "u̯": {
+  "phone": "u",
+  "length": 0.4
+ },
+ "y̆": {
+  "phone": "y",
+  "length": 0.55
+ },
+ "y̯": {
+  "phone": "y",
+  "length": 0.4
+ },
+ "ɑ̆": {
+  "phone": "ɑ",
+  "length": 0.55
+ },
+ "ɑ̯": {
+  "phone": "ɑ",
+  "length": 0.4
+ },
+ "ɐ̆": {
+  "phone": "ɐ",
+  "length": 0.55
+ },
+ "ɐ̯": {
+  "phone": "ɐ",
+  "length": 0.4
+ },
+ "ɒ̆": {
+  "phone": "ɒ",
+  "length": 0.55
+ },
+ "ɒ̯": {
+  "phone": "ɒ",
+  "length": 0.4
+ },
+ "æ̆": {
+  "phone": "æ",
+  "length": 0.55
+ },
+ "æ̯": {
+  "phone": "æ",
+  "length": 0.4
+ },
+ "ɛ̆": {
+  "phone": "ɛ",
+  "length": 0.55
+ },
+ "ɛ̯": {
+  "phone": "ɛ",
+  "length": 0.4
+ },
+ "ə̆": {
+  "phone": "ə",
+  "length": 0.55
+ },
+ "ə̯": {
+  "phone": "ə",
+  "length": 0.4
+ },
+ "ɘ̆": {
+  "phone": "ɘ",
+  "length": 0.55
+ },
+ "ɘ̯": {
+  "phone": "ɘ",
+  "length": 0.4
+ },
+ "ɚ̆": {
+  "phone": "ɚ",
+  "length": 0.55
+ },
+ "ɚ̯": {
+  "phone": "ɚ",
+  "length": 0.4
+ },
+ "ɜ̆": {
+  "phone": "ɜ",
+  "length": 0.55
+ },
+ "ɜ̯": {
+  "phone": "ɜ",
+  "length": 0.4
+ },
+ "ɞ̆": {
+  "phone": "ɞ",
+  "length": 0.55
+ },
+ "ɞ̯": {
+  "phone": "ɞ",
+  "length": 0.4
+ },
+ "ɤ̆": {
+  "phone": "ɤ",
+  "length": 0.55
+ },
+ "ɤ̯": {
+  "phone": "ɤ",
+  "length": 0.4
+ },
+ "ɨ̆": {
+  "phone": "ɨ",
+  "length": 0.55
+ },
+ "ɨ̯": {
+  "phone": "ɨ",
+  "length": 0.4
+ },
+ "ɪ̆": {
+  "phone": "ɪ",
+  "length": 0.55
+ },
+ "ɪ̯": {
+  "phone": "ɪ",
+  "length": 0.4
+ },
+ "ɔ̆": {
+  "phone": "ɔ",
+  "length": 0.55
+ },
+ "ɔ̯": {
+  "phone": "ɔ",
+  "length": 0.4
+ },
+ "ɵ̆": {
+  "phone": "ɵ",
+  "length": 0.55
+ },
+ "ɵ̯": {
+  "phone": "ɵ",
+  "length": 0.4
+ },
+ "ø̆": {
+  "phone": "ø",
+  "length": 0.55
+ },
+ "ø̯": {
+  "phone": "ø",
+  "length": 0.4
+ },
+ "œ̆": {
+  "phone": "œ",
+  "length": 0.55
+ },
+ "œ̯": {
+  "phone": "œ",
+  "length": 0.4
+ },
+ "ɶ̆": {
+  "phone": "ɶ",
+  "length": 0.55
+ },
+ "ɶ̯": {
+  "phone": "ɶ",
+  "length": 0.4
+ },
+ "ʊ̆": {
+  "phone": "ʊ",
+  "length": 0.55
+ },
+ "ʊ̯": {
+  "phone": "ʊ",
+  "length": 0.4
+ },
+ "ʌ̆": {
+  "phone": "ʌ",
+  "length": 0.55
+ },
+ "ʌ̯": {
+  "phone": "ʌ",
+  "length": 0.4
+ },
+ "ʉ̆": {
+  "phone": "ʉ",
+  "length": 0.55
+ },
+ "ʉ̯": {
+  "phone": "ʉ",
+  "length": 0.4
+ },
+ "ɯ̆": {
+  "phone": "ɯ",
+  "length": 0.55
+ },
+ "ɯ̯": {
+  "phone": "ɯ",
+  "length": 0.4
+ },
+ "ɝ̆": {
+  "phone": "ɝ",
+  "length": 0.55
+ },
+ "ɝ̯": {
+  "phone": "ɝ",
+  "length": 0.4
+ },
+ "ʏ̆": {
+  "phone": "ʏ",
+  "length": 0.55
+ },
+ "ʏ̯": {
+  "phone": "ʏ",
+  "length": 0.4
+ },
+ "ɿ̆": {
+  "phone": "ɿ",
+  "length": 0.55
+ },
+ "ɿ̯": {
+  "phone": "ɿ",
+  "length": 0.4
+ },
+ "ᴇ̆": {
+  "phone": "ᴇ",
+  "length": 0.55
+ },
+ "ᴇ̯": {
+  "phone": "ᴇ",
+  "length": 0.4
+ },
+ "p̥ˤ": {
+  "phone": "p̥ˤ"
+ },
+ "p̥ʷ": {
+  "phone": "p̥ʷ"
+ },
+ "p̥ʲ": {
+  "phone": "p̥ʲ"
+ },
+ "pʲˤ": {
+  "phone": "pʲˤ"
+ },
+ "pʷˤ": {
+  "phone": "pʷˤ"
+ },
+ "t̥ˤ": {
+  "phone": "t̥ˤ"
+ },
+ "t̥ʷ": {
+  "phone": "t̥ʷ"
+ },
+ "t̥ʲ": {
+  "phone": "t̥ʲ"
+ },
+ "tʲˤ": {
+  "phone": "tʲˤ"
+ },
+ "tʷˤ": {
+  "phone": "tʷˤ"
+ },
+ "k̥ˤ": {
+  "phone": "k̥ˤ"
+ },
+ "k̥ʷ": {
+  "phone": "k̥ʷ"
+ },
+ "k̥ʲ": {
+  "phone": "k̥ʲ"
+ },
+ "kʲˤ": {
+  "phone": "kʲˤ"
+ },
+ "kʷˤ": {
+  "phone": "kʷˤ"
+ },
+ "q̥ˤ": {
+  "phone": "q̥ˤ"
+ },
+ "q̥ʷ": {
+  "phone": "q̥ʷ"
+ },
+ "q̥ʲ": {
+  "phone": "q̥ʲ"
+ },
+ "qʲˤ": {
+  "phone": "qʲˤ"
+ },
+ "qʷˤ": {
+  "phone": "qʷˤ"
+ },
+ "b̥ˤ": {
+  "phone": "b̥ˤ"
+ },
+ "b̥ʷ": {
+  "phone": "b̥ʷ"
+ },
+ "b̥ʲ": {
+  "phone": "b̥ʲ"
+ },
+ "bʲˤ": {
+  "phone": "bʲˤ"
+ },
+ "bʷˤ": {
+  "phone": "bʷˤ"
+ },
+ "d̥ˤ": {
+  "phone": "d̥ˤ"
+ },
+ "d̥ʷ": {
+  "phone": "d̥ʷ"
+ },
+ "d̥ʲ": {
+  "phone": "d̥ʲ"
+ },
+ "dʲˤ": {
+  "phone": "dʲˤ"
+ },
+ "dʷˤ": {
+  "phone": "dʷˤ"
+ },
+ "ɡ̥ˤ": {
+  "phone": "ɡ̥ˤ"
+ },
+ "ɡ̥ʷ": {
+  "phone": "ɡ̥ʷ"
+ },
+ "ɡ̥ʲ": {
+  "phone": "ɡ̥ʲ"
+ },
+ "ɡʲˤ": {
+  "phone": "ɡʲˤ"
+ },
+ "ɡʷˤ": {
+  "phone": "ɡʷˤ"
+ },
+ "g̥ˤ": {
+  "phone": "g̥ˤ"
+ },
+ "g̥ʷ": {
+  "phone": "g̥ʷ"
+ },
+ "g̥ʲ": {
+  "phone": "g̥ʲ"
+ },
+ "gʲˤ": {
+  "phone": "gʲˤ"
+ },
+ "gʷˤ": {
+  "phone": "gʷˤ"
+ },
+ "ˀl": {
+  "phone": "l",
+  "pre": true
+ },
+ "l̥ˤ": {
+  "phone": "l̥ˤ"
+ },
+ "l̥ʷ": {
+  "phone": "l̥ʷ"
+ },
+ "l̥ʲ": {
+  "phone": "l̥ʲ"
+ },
+ "lʲˤ": {
+  "phone": "lʲˤ"
+ },
+ "lʷˤ": {
+  "phone": "lʷˤ"
+ },
+ "ˀm": {
+  "phone": "m",
+  "pre": true
+ },
+ "m̥ˤ": {
+  "phone": "m̥ˤ"
+ },
+ "m̥ʷ": {
+  "phone": "m̥ʷ"
+ },
+ "m̥ʲ": {
+  "phone": "m̥ʲ"
+ },
+ "mʲˤ": {
+  "phone": "mʲˤ"
+ },
+ "mʷˤ": {
+  "phone": "mʷˤ"
+ },
+ "ˀn": {
+  "phone": "n",
+  "pre": true
+ },
+ "n̥ˤ": {
+  "phone": "n̥ˤ"
+ },
+ "n̥ʷ": {
+  "phone": "n̥ʷ"
+ },
+ "n̥ʲ": {
+  "phone": "n̥ʲ"
+ },
+ "nʲˤ": {
+  "phone": "nʲˤ"
+ },
+ "nʷˤ": {
+  "phone": "nʷˤ"
+ },
+ "ˀŋ": {
+  "phone": "ŋ",
+  "pre": true
+ },
+ "ŋ̥ˤ": {
+  "phone": "ŋ̥ˤ"
+ },
+ "ŋ̥ʷ": {
+  "phone": "ŋ̥ʷ"
+ },
+ "ŋ̥ʲ": {
+  "phone": "ŋ̥ʲ"
+ },
+ "ŋʲˤ": {
+  "phone": "ŋʲˤ"
+ },
+ "ŋʷˤ": {
+  "phone": "ŋʷˤ"
+ },
+ "ˀɲ": {
+  "phone": "ɲ",
+  "pre": true
+ },
+ "ɲ̥ˤ": {
+  "phone": "ɲ̥ˤ"
+ },
+ "ɲ̥ʷ": {
+  "phone": "ɲ̥ʷ"
+ },
+ "ɲ̥ʲ": {
+  "phone": "ɲ̥ʲ"
+ },
+ "ɲʲˤ": {
+  "phone": "ɲʲˤ"
+ },
+ "ɲʷˤ": {
+  "phone": "ɲʷˤ"
+ },
+ "ˀɻ": {
+  "phone": "ɻ",
+  "pre": true
+ },
+ "ɻ̥ˤ": {
+  "phone": "ɻ̥ˤ"
+ },
+ "ɻ̥ʷ": {
+  "phone": "ɻ̥ʷ"
+ },
+ "ɻ̥ʲ": {
+  "phone": "ɻ̥ʲ"
+ },
+ "ɻʲˤ": {
+  "phone": "ɻʲˤ"
+ },
+ "ɻʷˤ": {
+  "phone": "ɻʷˤ"
+ },
+ "ˀʋ": {
+  "phone": "ʋ",
+  "pre": true
+ },
+ "ʋ̥ˤ": {
+  "phone": "ʋ̥ˤ"
+ },
+ "ʋ̥ʷ": {
+  "phone": "ʋ̥ʷ"
+ },
+ "ʋ̥ʲ": {
+  "phone": "ʋ̥ʲ"
+ },
+ "ʋʲˤ": {
+  "phone": "ʋʲˤ"
+ },
+ "ʋʷˤ": {
+  "phone": "ʋʷˤ"
+ },
+ "ˀɹ": {
+  "phone": "ɹ",
+  "pre": true
+ },
+ "ɹ̥ˤ": {
+  "phone": "ɹ̥ˤ"
+ },
+ "ɹ̥ʷ": {
+  "phone": "ɹ̥ʷ"
+ },
+ "ɹ̥ʲ": {
+  "phone": "ɹ̥ʲ"
+ },
+ "ɹʲˤ": {
+  "phone": "ɹʲˤ"
+ },
+ "ɹʷˤ": {
+  "phone": "ɹʷˤ"
+ },
+ "ɭ̥ˤ": {
+  "phone": "ɭ̥ˤ"
+ },
+ "ɭ̥ʷ": {
+  "phone": "ɭ̥ʷ"
+ },
+ "ɭ̥ʲ": {
+  "phone": "ɭ̥ʲ"
+ },
+ "ɭʲˤ": {
+  "phone": "ɭʲˤ"
+ },
+ "ɭʷˤ": {
+  "phone": "ɭʷˤ"
+ },
+ "ɬ̥ˤ": {
+  "phone": "ɬ̥ˤ"
+ },
+ "ɬ̥ʷ": {
+  "phone": "ɬ̥ʷ"
+ },
+ "ɬ̥ʲ": {
+  "phone": "ɬ̥ʲ"
+ },
+ "ɬʲˤ": {
+  "phone": "ɬʲˤ"
+ },
+ "ɬʷˤ": {
+  "phone": "ɬʷˤ"
+ },
+ "ɕ̥ˤ": {
+  "phone": "ɕ̥ˤ"
+ },
+ "ɕ̥ʷ": {
+  "phone": "ɕ̥ʷ"
+ },
+ "ɕ̥ʲ": {
+  "phone": "ɕ̥ʲ"
+ },
+ "ɕʲˤ": {
+  "phone": "ɕʲˤ"
+ },
+ "ɕʷˤ": {
+  "phone": "ɕʷˤ"
+ },
+ "ʂ̥ˤ": {
+  "phone": "ʂ̥ˤ"
+ },
+ "ʂ̥ʷ": {
+  "phone": "ʂ̥ʷ"
+ },
+ "ʂ̥ʲ": {
+  "phone": "ʂ̥ʲ"
+ },
+ "ʂʲˤ": {
+  "phone": "ʂʲˤ"
+ },
+ "ʂʷˤ": {
+  "phone": "ʂʷˤ"
+ },
+ "s̥ˤ": {
+  "phone": "s̥ˤ"
+ },
+ "s̥ʷ": {
+  "phone": "s̥ʷ"
+ },
+ "s̥ʲ": {
+  "phone": "s̥ʲ"
+ },
+ "sʲˤ": {
+  "phone": "sʲˤ"
+ },
+ "sʷˤ": {
+  "phone": "sʷˤ"
+ },
+ "z̥ˤ": {
+  "phone": "z̥ˤ"
+ },
+ "z̥ʷ": {
+  "phone": "z̥ʷ"
+ },
+ "z̥ʲ": {
+  "phone": "z̥ʲ"
+ },
+ "zʲˤ": {
+  "phone": "zʲˤ"
+ },
+ "zʷˤ": {
+  "phone": "zʷˤ"
+ },
+ "ʃ̥ˤ": {
+  "phone": "ʃ̥ˤ"
+ },
+ "ʃ̥ʷ": {
+  "phone": "ʃ̥ʷ"
+ },
+ "ʃ̥ʲ": {
+  "phone": "ʃ̥ʲ"
+ },
+ "ʃʲˤ": {
+  "phone": "ʃʲˤ"
+ },
+ "ʃʷˤ": {
+  "phone": "ʃʷˤ"
+ },
+ "ʈ̥ˤ": {
+  "phone": "ʈ̥ˤ"
+ },
+ "ʈ̥ʷ": {
+  "phone": "ʈ̥ʷ"
+ },
+ "ʈ̥ʲ": {
+  "phone": "ʈ̥ʲ"
+ },
+ "ʈʲˤ": {
+  "phone": "ʈʲˤ"
+ },
+ "ʈʷˤ": {
+  "phone": "ʈʷˤ"
+ },
+ "ɖ̥ˤ": {
+  "phone": "ɖ̥ˤ"
+ },
+ "ɖ̥ʷ": {
+  "phone": "ɖ̥ʷ"
+ },
+ "ɖ̥ʲ": {
+  "phone": "ɖ̥ʲ"
+ },
+ "ɖʲˤ": {
+  "phone": "ɖʲˤ"
+ },
+ "ɖʷˤ": {
+  "phone": "ɖʷˤ"
+ },
+ "v̥ˤ": {
+  "phone": "v̥ˤ"
+ },
+ "v̥ʷ": {
+  "phone": "v̥ʷ"
+ },
+ "v̥ʲ": {
+  "phone": "v̥ʲ"
+ },
+ "vʲˤ": {
+  "phone": "vʲˤ"
+ },
+ "vʷˤ": {
+  "phone": "vʷˤ"
+ },
+ "f̥ˤ": {
+  "phone": "f̥ˤ"
+ },
+ "f̥ʷ": {
+  "phone": "f̥ʷ"
+ },
+ "f̥ʲ": {
+  "phone": "f̥ʲ"
+ },
+ "fʲˤ": {
+  "phone": "fʲˤ"
+ },
+ "fʷˤ": {
+  "phone": "fʷˤ"
+ },
+ "x̥ˤ": {
+  "phone": "x̥ˤ"
+ },
+ "x̥ʷ": {
+  "phone": "x̥ʷ"
+ },
+ "x̥ʲ": {
+  "phone": "x̥ʲ"
+ },
+ "xʲˤ": {
+  "phone": "xʲˤ"
+ },
+ "xʷˤ": {
+  "phone": "xʷˤ"
+ },
+ "χ̥ˤ": {
+  "phone": "χ̥ˤ"
+ },
+ "χ̥ʷ": {
+  "phone": "χ̥ʷ"
+ },
+ "χ̥ʲ": {
+  "phone": "χ̥ʲ"
+ },
+ "χʲˤ": {
+  "phone": "χʲˤ"
+ },
+ "χʷˤ": {
+  "phone": "χʷˤ"
+ },
+ "ɣ̥ˤ": {
+  "phone": "ɣ̥ˤ"
+ },
+ "ɣ̥ʷ": {
+  "phone": "ɣ̥ʷ"
+ },
+ "ɣ̥ʲ": {
+  "phone": "ɣ̥ʲ"
+ },
+ "ɣʲˤ": {
+  "phone": "ɣʲˤ"
+ },
+ "ɣʷˤ": {
+  "phone": "ɣʷˤ"
+ },
+ "ɦ̥ˤ": {
+  "phone": "ɦ̥ˤ"
+ },
+ "ɦ̥ʷ": {
+  "phone": "ɦ̥ʷ"
+ },
+ "ɦ̥ʲ": {
+  "phone": "ɦ̥ʲ"
+ },
+ "ɦʲˤ": {
+  "phone": "ɦʲˤ"
+ },
+ "ɦʷˤ": {
+  "phone": "ɦʷˤ"
+ },
+ "pʲʰ": {
+  "phone": "pʲ",
+  "asp": true
+ },
+ "pʰʲ": {
+  "phone": "pʲ",
+  "asp": true
+ },
+ "pʷʰ": {
+  "phone": "pʷ",
+  "asp": true
+ },
+ "pʰʷ": {
+  "phone": "pʷ",
+  "asp": true
+ },
+ "pˠʰ": {
+  "phone": "pˠ",
+  "asp": true
+ },
+ "pʰˠ": {
+  "phone": "pˠ",
+  "asp": true
+ },
+ "pˤʰ": {
+  "phone": "pˤ",
+  "asp": true
+ },
+ "pʰˤ": {
+  "phone": "pˤ",
+  "asp": true
+ },
+ "p̥ʰ": {
+  "phone": "p̥",
+  "asp": true
+ },
+ "pʰ̥": {
+  "phone": "p̥",
+  "asp": true
+ },
+ "p̙ʰ": {
+  "phone": "p̙",
+  "asp": true
+ },
+ "pʰ̙": {
+  "phone": "p̙",
+  "asp": true
+ },
+ "bʰ": {
+  "phone": "b",
+  "asp": true
+ },
+ "bʲʰ": {
+  "phone": "bʲ",
+  "asp": true
+ },
+ "bʰʲ": {
+  "phone": "bʲ",
+  "asp": true
+ },
+ "bʷʰ": {
+  "phone": "bʷ",
+  "asp": true
+ },
+ "bʰʷ": {
+  "phone": "bʷ",
+  "asp": true
+ },
+ "bˠʰ": {
+  "phone": "bˠ",
+  "asp": true
+ },
+ "bʰˠ": {
+  "phone": "bˠ",
+  "asp": true
+ },
+ "bˤʰ": {
+  "phone": "bˤ",
+  "asp": true
+ },
+ "bʰˤ": {
+  "phone": "bˤ",
+  "asp": true
+ },
+ "b̥ʰ": {
+  "phone": "b̥",
+  "asp": true
+ },
+ "bʰ̥": {
+  "phone": "b̥",
+  "asp": true
+ },
+ "b̙ʰ": {
+  "phone": "b̙",
+  "asp": true
+ },
+ "bʰ̙": {
+  "phone": "b̙",
+  "asp": true
+ },
+ "tʲʰ": {
+  "phone": "tʲ",
+  "asp": true
+ },
+ "tʰʲ": {
+  "phone": "tʲ",
+  "asp": true
+ },
+ "tʷʰ": {
+  "phone": "tʷ",
+  "asp": true
+ },
+ "tʰʷ": {
+  "phone": "tʷ",
+  "asp": true
+ },
+ "tˠʰ": {
+  "phone": "tˠ",
+  "asp": true
+ },
+ "tʰˠ": {
+  "phone": "tˠ",
+  "asp": true
+ },
+ "tˤʰ": {
+  "phone": "tˤ",
+  "asp": true
+ },
+ "tʰˤ": {
+  "phone": "tˤ",
+  "asp": true
+ },
+ "t̥ʰ": {
+  "phone": "t̥",
+  "asp": true
+ },
+ "tʰ̥": {
+  "phone": "t̥",
+  "asp": true
+ },
+ "t̙ʰ": {
+  "phone": "t̙",
+  "asp": true
+ },
+ "tʰ̙": {
+  "phone": "t̙",
+  "asp": true
+ },
+ "dʰ": {
+  "phone": "d",
+  "asp": true
+ },
+ "dʲʰ": {
+  "phone": "dʲ",
+  "asp": true
+ },
+ "dʰʲ": {
+  "phone": "dʲ",
+  "asp": true
+ },
+ "dʷʰ": {
+  "phone": "dʷ",
+  "asp": true
+ },
+ "dʰʷ": {
+  "phone": "dʷ",
+  "asp": true
+ },
+ "dˠʰ": {
+  "phone": "dˠ",
+  "asp": true
+ },
+ "dʰˠ": {
+  "phone": "dˠ",
+  "asp": true
+ },
+ "dˤʰ": {
+  "phone": "dˤ",
+  "asp": true
+ },
+ "dʰˤ": {
+  "phone": "dˤ",
+  "asp": true
+ },
+ "d̥ʰ": {
+  "phone": "d̥",
+  "asp": true
+ },
+ "dʰ̥": {
+  "phone": "d̥",
+  "asp": true
+ },
+ "d̙ʰ": {
+  "phone": "d̙",
+  "asp": true
+ },
+ "dʰ̙": {
+  "phone": "d̙",
+  "asp": true
+ },
+ "kʲʰ": {
+  "phone": "kʲ",
+  "asp": true
+ },
+ "kʰʲ": {
+  "phone": "kʲ",
+  "asp": true
+ },
+ "kʷʰ": {
+  "phone": "kʷ",
+  "asp": true
+ },
+ "kʰʷ": {
+  "phone": "kʷ",
+  "asp": true
+ },
+ "kˠʰ": {
+  "phone": "kˠ",
+  "asp": true
+ },
+ "kʰˠ": {
+  "phone": "kˠ",
+  "asp": true
+ },
+ "kˤʰ": {
+  "phone": "kˤ",
+  "asp": true
+ },
+ "kʰˤ": {
+  "phone": "kˤ",
+  "asp": true
+ },
+ "k̥ʰ": {
+  "phone": "k̥",
+  "asp": true
+ },
+ "kʰ̥": {
+  "phone": "k̥",
+  "asp": true
+ },
+ "k̙ʰ": {
+  "phone": "k̙",
+  "asp": true
+ },
+ "kʰ̙": {
+  "phone": "k̙",
+  "asp": true
+ },
+ "ɡʰ": {
+  "phone": "ɡ",
+  "asp": true
+ },
+ "ɡʲʰ": {
+  "phone": "ɡʲ",
+  "asp": true
+ },
+ "ɡʰʲ": {
+  "phone": "ɡʲ",
+  "asp": true
+ },
+ "ɡʷʰ": {
+  "phone": "ɡʷ",
+  "asp": true
+ },
+ "ɡʰʷ": {
+  "phone": "ɡʷ",
+  "asp": true
+ },
+ "ɡˠʰ": {
+  "phone": "ɡˠ",
+  "asp": true
+ },
+ "ɡʰˠ": {
+  "phone": "ɡˠ",
+  "asp": true
+ },
+ "ɡˤʰ": {
+  "phone": "ɡˤ",
+  "asp": true
+ },
+ "ɡʰˤ": {
+  "phone": "ɡˤ",
+  "asp": true
+ },
+ "ɡ̥ʰ": {
+  "phone": "ɡ̥",
+  "asp": true
+ },
+ "ɡʰ̥": {
+  "phone": "ɡ̥",
+  "asp": true
+ },
+ "ɡ̙ʰ": {
+  "phone": "ɡ̙",
+  "asp": true
+ },
+ "ɡʰ̙": {
+  "phone": "ɡ̙",
+  "asp": true
+ },
+ "qʲʰ": {
+  "phone": "qʲ",
+  "asp": true
+ },
+ "qʰʲ": {
+  "phone": "qʲ",
+  "asp": true
+ },
+ "qʷʰ": {
+  "phone": "qʷ",
+  "asp": true
+ },
+ "qʰʷ": {
+  "phone": "qʷ",
+  "asp": true
+ },
+ "qˠʰ": {
+  "phone": "qˠ",
+  "asp": true
+ },
+ "qʰˠ": {
+  "phone": "qˠ",
+  "asp": true
+ },
+ "qˤʰ": {
+  "phone": "qˤ",
+  "asp": true
+ },
+ "qʰˤ": {
+  "phone": "qˤ",
+  "asp": true
+ },
+ "q̥ʰ": {
+  "phone": "q̥",
+  "asp": true
+ },
+ "qʰ̥": {
+  "phone": "q̥",
+  "asp": true
+ },
+ "q̙ʰ": {
+  "phone": "q̙",
+  "asp": true
+ },
+ "qʰ̙": {
+  "phone": "q̙",
+  "asp": true
+ },
+ "ʈʲʰ": {
+  "phone": "ʈʲ",
+  "asp": true
+ },
+ "ʈʰʲ": {
+  "phone": "ʈʲ",
+  "asp": true
+ },
+ "ʈʷʰ": {
+  "phone": "ʈʷ",
+  "asp": true
+ },
+ "ʈʰʷ": {
+  "phone": "ʈʷ",
+  "asp": true
+ },
+ "ʈˠʰ": {
+  "phone": "ʈˠ",
+  "asp": true
+ },
+ "ʈʰˠ": {
+  "phone": "ʈˠ",
+  "asp": true
+ },
+ "ʈˤʰ": {
+  "phone": "ʈˤ",
+  "asp": true
+ },
+ "ʈʰˤ": {
+  "phone": "ʈˤ",
+  "asp": true
+ },
+ "ʈ̥ʰ": {
+  "phone": "ʈ̥",
+  "asp": true
+ },
+ "ʈʰ̥": {
+  "phone": "ʈ̥",
+  "asp": true
+ },
+ "ʈ̙ʰ": {
+  "phone": "ʈ̙",
+  "asp": true
+ },
+ "ʈʰ̙": {
+  "phone": "ʈ̙",
+  "asp": true
+ },
+ "ɖʰ": {
+  "phone": "ɖ",
+  "asp": true
+ },
+ "ɖʲʰ": {
+  "phone": "ɖʲ",
+  "asp": true
+ },
+ "ɖʰʲ": {
+  "phone": "ɖʲ",
+  "asp": true
+ },
+ "ɖʷʰ": {
+  "phone": "ɖʷ",
+  "asp": true
+ },
+ "ɖʰʷ": {
+  "phone": "ɖʷ",
+  "asp": true
+ },
+ "ɖˠʰ": {
+  "phone": "ɖˠ",
+  "asp": true
+ },
+ "ɖʰˠ": {
+  "phone": "ɖˠ",
+  "asp": true
+ },
+ "ɖˤʰ": {
+  "phone": "ɖˤ",
+  "asp": true
+ },
+ "ɖʰˤ": {
+  "phone": "ɖˤ",
+  "asp": true
+ },
+ "ɖ̥ʰ": {
+  "phone": "ɖ̥",
+  "asp": true
+ },
+ "ɖʰ̥": {
+  "phone": "ɖ̥",
+  "asp": true
+ },
+ "ɖ̙ʰ": {
+  "phone": "ɖ̙",
+  "asp": true
+ },
+ "ɖʰ̙": {
+  "phone": "ɖ̙",
+  "asp": true
+ },
+ "dzʰ": {
+  "phone": "dz",
+  "asp": true
+ },
+ "dʒʰ": {
+  "phone": "dʒ",
+  "asp": true
+ },
+ "dʑʰ": {
+  "phone": "dʑ",
+  "asp": true
+ },
+ "fʰ": {
+  "phone": "f",
+  "asp": true
+ },
+ "fʲʰ": {
+  "phone": "fʲ",
+  "asp": true
+ },
+ "fʰʲ": {
+  "phone": "fʲ",
+  "asp": true
+ },
+ "fʷʰ": {
+  "phone": "fʷ",
+  "asp": true
+ },
+ "fʰʷ": {
+  "phone": "fʷ",
+  "asp": true
+ },
+ "fˠʰ": {
+  "phone": "fˠ",
+  "asp": true
+ },
+ "fʰˠ": {
+  "phone": "fˠ",
+  "asp": true
+ },
+ "fˤʰ": {
+  "phone": "fˤ",
+  "asp": true
+ },
+ "fʰˤ": {
+  "phone": "fˤ",
+  "asp": true
+ },
+ "f̥ʰ": {
+  "phone": "f̥",
+  "asp": true
+ },
+ "fʰ̥": {
+  "phone": "f̥",
+  "asp": true
+ },
+ "f̙ʰ": {
+  "phone": "f̙",
+  "asp": true
+ },
+ "fʰ̙": {
+  "phone": "f̙",
+  "asp": true
+ },
+ "lʰ": {
+  "phone": "l",
+  "asp": true
+ },
+ "lʲʰ": {
+  "phone": "lʲ",
+  "asp": true
+ },
+ "lʰʲ": {
+  "phone": "lʲ",
+  "asp": true
+ },
+ "lʷʰ": {
+  "phone": "lʷ",
+  "asp": true
+ },
+ "lʰʷ": {
+  "phone": "lʷ",
+  "asp": true
+ },
+ "lˠʰ": {
+  "phone": "lˠ",
+  "asp": true
+ },
+ "lʰˠ": {
+  "phone": "lˠ",
+  "asp": true
+ },
+ "lˤʰ": {
+  "phone": "lˤ",
+  "asp": true
+ },
+ "lʰˤ": {
+  "phone": "lˤ",
+  "asp": true
+ },
+ "l̥ʰ": {
+  "phone": "l̥",
+  "asp": true
+ },
+ "lʰ̥": {
+  "phone": "l̥",
+  "asp": true
+ },
+ "l̙ʰ": {
+  "phone": "l̙",
+  "asp": true
+ },
+ "lʰ̙": {
+  "phone": "l̙",
+  "asp": true
+ },
+ "mʰ": {
+  "phone": "m",
+  "asp": true
+ },
+ "mʲʰ": {
+  "phone": "mʲ",
+  "asp": true
+ },
+ "mʰʲ": {
+  "phone": "mʲ",
+  "asp": true
+ },
+ "mʷʰ": {
+  "phone": "mʷ",
+  "asp": true
+ },
+ "mʰʷ": {
+  "phone": "mʷ",
+  "asp": true
+ },
+ "mˠʰ": {
+  "phone": "mˠ",
+  "asp": true
+ },
+ "mʰˠ": {
+  "phone": "mˠ",
+  "asp": true
+ },
+ "mˤʰ": {
+  "phone": "mˤ",
+  "asp": true
+ },
+ "mʰˤ": {
+  "phone": "mˤ",
+  "asp": true
+ },
+ "m̥ʰ": {
+  "phone": "m̥",
+  "asp": true
+ },
+ "mʰ̥": {
+  "phone": "m̥",
+  "asp": true
+ },
+ "m̙ʰ": {
+  "phone": "m̙",
+  "asp": true
+ },
+ "mʰ̙": {
+  "phone": "m̙",
+  "asp": true
+ },
+ "nʰ": {
+  "phone": "n",
+  "asp": true
+ },
+ "nʲʰ": {
+  "phone": "nʲ",
+  "asp": true
+ },
+ "nʰʲ": {
+  "phone": "nʲ",
+  "asp": true
+ },
+ "nʷʰ": {
+  "phone": "nʷ",
+  "asp": true
+ },
+ "nʰʷ": {
+  "phone": "nʷ",
+  "asp": true
+ },
+ "nˠʰ": {
+  "phone": "nˠ",
+  "asp": true
+ },
+ "nʰˠ": {
+  "phone": "nˠ",
+  "asp": true
+ },
+ "nˤʰ": {
+  "phone": "nˤ",
+  "asp": true
+ },
+ "nʰˤ": {
+  "phone": "nˤ",
+  "asp": true
+ },
+ "n̥ʰ": {
+  "phone": "n̥",
+  "asp": true
+ },
+ "nʰ̥": {
+  "phone": "n̥",
+  "asp": true
+ },
+ "n̙ʰ": {
+  "phone": "n̙",
+  "asp": true
+ },
+ "nʰ̙": {
+  "phone": "n̙",
+  "asp": true
+ },
+ "sʰ": {
+  "phone": "s",
+  "asp": true
+ },
+ "sʲʰ": {
+  "phone": "sʲ",
+  "asp": true
+ },
+ "sʰʲ": {
+  "phone": "sʲ",
+  "asp": true
+ },
+ "sʷʰ": {
+  "phone": "sʷ",
+  "asp": true
+ },
+ "sʰʷ": {
+  "phone": "sʷ",
+  "asp": true
+ },
+ "sˠʰ": {
+  "phone": "sˠ",
+  "asp": true
+ },
+ "sʰˠ": {
+  "phone": "sˠ",
+  "asp": true
+ },
+ "sˤʰ": {
+  "phone": "sˤ",
+  "asp": true
+ },
+ "sʰˤ": {
+  "phone": "sˤ",
+  "asp": true
+ },
+ "s̥ʰ": {
+  "phone": "s̥",
+  "asp": true
+ },
+ "sʰ̥": {
+  "phone": "s̥",
+  "asp": true
+ },
+ "s̙ʰ": {
+  "phone": "s̙",
+  "asp": true
+ },
+ "sʰ̙": {
+  "phone": "s̙",
+  "asp": true
+ },
+ "ʂʰ": {
+  "phone": "ʂ",
+  "asp": true
+ },
+ "ʂʲʰ": {
+  "phone": "ʂʲ",
+  "asp": true
+ },
+ "ʂʰʲ": {
+  "phone": "ʂʲ",
+  "asp": true
+ },
+ "ʂʷʰ": {
+  "phone": "ʂʷ",
+  "asp": true
+ },
+ "ʂʰʷ": {
+  "phone": "ʂʷ",
+  "asp": true
+ },
+ "ʂˠʰ": {
+  "phone": "ʂˠ",
+  "asp": true
+ },
+ "ʂʰˠ": {
+  "phone": "ʂˠ",
+  "asp": true
+ },
+ "ʂˤʰ": {
+  "phone": "ʂˤ",
+  "asp": true
+ },
+ "ʂʰˤ": {
+  "phone": "ʂˤ",
+  "asp": true
+ },
+ "ʂ̥ʰ": {
+  "phone": "ʂ̥",
+  "asp": true
+ },
+ "ʂʰ̥": {
+  "phone": "ʂ̥",
+  "asp": true
+ },
+ "ʂ̙ʰ": {
+  "phone": "ʂ̙",
+  "asp": true
+ },
+ "ʂʰ̙": {
+  "phone": "ʂ̙",
+  "asp": true
+ },
+ "xʰ": {
+  "phone": "x",
+  "asp": true
+ },
+ "xʲʰ": {
+  "phone": "xʲ",
+  "asp": true
+ },
+ "xʰʲ": {
+  "phone": "xʲ",
+  "asp": true
+ },
+ "xʷʰ": {
+  "phone": "xʷ",
+  "asp": true
+ },
+ "xʰʷ": {
+  "phone": "xʷ",
+  "asp": true
+ },
+ "xˠʰ": {
+  "phone": "xˠ",
+  "asp": true
+ },
+ "xʰˠ": {
+  "phone": "xˠ",
+  "asp": true
+ },
+ "xˤʰ": {
+  "phone": "xˤ",
+  "asp": true
+ },
+ "xʰˤ": {
+  "phone": "xˤ",
+  "asp": true
+ },
+ "x̥ʰ": {
+  "phone": "x̥",
+  "asp": true
+ },
+ "xʰ̥": {
+  "phone": "x̥",
+  "asp": true
+ },
+ "x̙ʰ": {
+  "phone": "x̙",
+  "asp": true
+ },
+ "xʰ̙": {
+  "phone": "x̙",
+  "asp": true
+ }
+}

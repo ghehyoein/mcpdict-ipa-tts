@@ -1,0 +1,214 @@
+import argparse
+import json
+import re
+import sys
+import unicodedata
+import wave
+from pathlib import Path
+
+import numpy as np
+import onnxruntime as ort
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+from certain import prepare
+from clarity import contacts, ease_h, modal_mask, periodic_smooth, source, tip_motion
+from kf_ipa_synth.baseline import build_condition_from_segments, kf26_and_f0_to_m27
+from kf_ipa_synth.m27_contract import normalize_f0_m27
+from kf_ipa_synth.phonetics import SegmentEvent
+from kf_ipa_synth.pose_bank import PoseBank
+from prosody import BASE_HZ, finish, schedule, shape
+
+M = ROOT / "models"
+
+
+def session(path):
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 2
+    return ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
+
+
+def norm(s):
+    return unicodedata.normalize("NFD", s)
+
+
+class Reader:
+    def __init__(self):
+        self.bank = PoseBank(
+            M / "canonical_ipa_poses_narrow.json", M / "jd2_starter_fallback_poses.json"
+        )
+        self.cfg = json.loads((M / "profile.json").read_text("utf8"))
+        self.keys = {
+            norm(k): k for k in [*self.bank.fallback_poses, *self.bank.poses] if k != "sil"
+        }
+        for k in self.cfg["derived"]:
+            self.keys[norm(k)] = k
+        self.keys.update({norm(k): v for k, v in self.cfg["aliases"].items()})
+        for k in ["ŋ̍", "ŋ̩", "t͡ʃʰ", "ᴇ", "ɿ"]:
+            self.keys[norm(k)] = k
+        self.keys["ŋ̩"] = "ŋ̍"
+        for base in ("l", "m", "n", "ɲ"):
+            for mark in ("̍", "̩"):
+                self.keys[norm(base + mark)] = base + "̩"
+        self.gestures = json.loads((M / "gestures.json").read_text("utf8"))
+        self.keys.update({key: key for key in self.gestures})
+        self.history = json.loads((M / "history.json").read_text("utf8"))
+        for key, action in self.history.items():
+            if key in self.keys:
+                raise ValueError(f"重复动作 {key}")
+            self.keys[key] = key
+            if "blend" in action:
+                self.cfg["blend"][key] = action["blend"]
+        for k in ("tʂ", "tʂʰ", "dʐ", "dʐʰ", "dʐʱ"):
+            self.keys[k] = k
+        self.initial = {}
+        for key in self.keys:
+            self.initial.setdefault(key[0], []).append(key)
+        self.tract = session(M / "ipa2tract_lite.onnx")
+        self.vox = session(M / "tract2vox_lite.onnx")
+        self.speaker = np.zeros(512, dtype=np.float32)
+
+    def parse(self, s):
+        s = norm(s)
+        paths = {len(s): []}
+        for i in range(len(s) - 1, -1, -1):
+            candidates = [
+                k for k in self.initial.get(s[i], ()) if s.startswith(k, i) and i + len(k) in paths
+            ]
+            if candidates:
+                k = max(candidates, key=len)
+                paths[i] = [self.keys[k], *paths[i + len(k)]]
+        if 0 not in paths:
+            raise ValueError(f"未支持的音节或标记 {s!r}")
+        return paths[0]
+
+    def segments(self, segment):
+        if not segment:
+            raise ValueError("缺少音段")
+        parts = re.split(r"([ːˑ])", segment)
+        phones = []
+        lengths = {}
+        for part in parts:
+            if part in ("ː", "ˑ"):
+                if not phones or len(phones) - 1 in lengths:
+                    raise ValueError("长度符号位置不正确")
+                lengths[len(phones) - 1] = 2 if part == "ː" else 1.5
+            elif part:
+                phones.extend(self.parse(part))
+        if phones == ["ŋ"]:
+            phones = ["ŋ̍"]
+        return phones, lengths
+
+    def synth(self, text, hz=BASE_HZ):
+        if not (0 < len(text) <= 400 and 60 <= hz <= 500):
+            raise ValueError("请输入 1–400 个字符，基频范围 60–500 Hz")
+        text = prepare(text)
+        events = []
+        pitches = []
+        envelopes = []
+
+        def add(ipa, n, **kwargs):
+            start = len(pitches)
+            events.append(SegmentEvent(start / 50, (start + n) / 50, ipa, **kwargs))
+            pitches.extend([hz] * n)
+
+        def add_nasal(n):
+            envelopes.append((len(pitches) * 320, n * 320))
+
+        spans = []
+        tokens = text.split()
+        for pos, syll in enumerate(tokens):
+            syll = syll.translate(str.maketrans("˩˨˧˦˥¹²³⁴⁵", "1234512345"))
+            m = re.fullmatch(r"(.+?)([1-5]+)?", syll)
+            phones, lengths = self.segments(m[1])
+            start = len(pitches)
+            attack, tail = schedule(self, phones, lengths, add, add_nasal, len(tokens) > 1)
+            n = len(pitches) - start
+            pitches[start:] = shape(n, hz, m[2], attack, tail, pos, len(tokens))
+            spans.append((start, start + n, attack, tail))
+        frames = len(pitches)
+        if not frames:
+            raise ValueError("IPA 为空")
+
+        def lookup(ev):
+            offset = self.history.get(ev.ipa, {}).get("offset")
+            if offset:
+                base, marked, plain = map(self.bank.raw_lookup_kf26, offset)
+                return base + (marked - plain)
+            blend = self.cfg["blend"].get(ev.ipa)
+            if blend:
+                a, b, w = blend
+                return (1 - w) * self.bank.raw_lookup_kf26(a) + w * self.bank.raw_lookup_kf26(b)
+            return self.bank.raw_lookup_kf26(ev.ipa, ev.is_closure)
+
+        def mask(ev, weights):
+            if ev.ipa == "ʔ̙":
+                weights = weights.copy()
+                weights[[0, 1, 8, 9]] = 0.8
+            return weights
+
+        f0 = normalize_f0_m27(np.asarray(pitches, "f4"))
+        cond, base, *_ = build_condition_from_segments(
+            events, frames, f0, lookup, phon_dim=32, mask_override=mask
+        )
+        tract = self.tract.run(
+            ["x_hat"], {"cond": cond[None], "x_base": base[None], "alpha": np.ones(1, "f4")}
+        )[0][0]
+        gate = modal_mask(events, frames)
+        source(tract, gate)
+        tip_motion(tract, events, self.bank)
+        rng = np.random.default_rng(20261122)
+        samples = self.vox.run(
+            None,
+            {
+                "m27_norm": kf26_and_f0_to_m27(tract, f0)[None],
+                "spk_seq": np.broadcast_to(self.speaker, (1, frames, 512)).copy(),
+                "env_rand": rng.standard_normal((1, 2, frames * 2)).astype("f4"),
+                "n_wb": rng.standard_normal((1, 1, frames * 320)).astype("f4"),
+            },
+        )[0].ravel()
+        periodic_smooth(samples, pitches, gate)
+        contacts(samples, events)
+        ease_h(samples, events)
+        for offset, length in envelopes:
+            curve = self.cfg["nasal_db"]
+            samples[offset : offset + length] *= 10 ** (
+                np.interp(np.linspace(0, 1, length), np.linspace(0, 1, len(curve)), curve) / 20
+            )
+        finish(samples, spans)
+        peak = float(np.max(np.abs(samples)))
+        if peak > 0.98:
+            samples *= 0.98 / peak
+        if samples.size != 320 * frames or not np.isfinite(samples).all() or samples.std() < 1e-5:
+            raise ValueError("音频输出无效")
+        return samples
+
+
+def citation(raw):
+    tones = json.loads((M / "shengxian-tones.json").read_text("utf8"))
+    match = re.fullmatch(r"([^0-9\s]+)([1-8])[-=]?", raw)
+    if not match:
+        raise ValueError(f"嵊縣字表格式无效 {raw!r}")
+    return match[1] + tones[match[2]][0]
+
+
+def save(path, x):
+    with wave.open(str(path), "wb") as w:
+        w.setparams((1, 2, 16000, 0, "NONE", ""))
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("ipa")
+    p.add_argument("wav")
+    p.add_argument("--hz", type=float, default=BASE_HZ)
+    p.add_argument("--shengxian-table", action="store_true", help="嵊縣字表单字调类模式")
+    args = p.parse_args()
+    save(
+        args.wav,
+        Reader().synth(
+            " ".join(citation(x) for x in args.ipa.split()) if args.shengxian_table else args.ipa,
+            args.hz,
+        ),
+    )
