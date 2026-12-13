@@ -12,7 +12,15 @@ import onnxruntime as ort
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from certain import prepare
-from clarity import contacts, ease_h, modal_mask, periodic_smooth, source, tip_motion
+from clarity import (
+    contacts,
+    ease_h,
+    modal_mask,
+    periodic_smooth,
+    retraction,
+    source,
+    tip_motion,
+)
 from kf_ipa_synth.baseline import build_condition_from_segments, kf26_and_f0_to_m27
 from kf_ipa_synth.m27_contract import normalize_f0_m27
 from kf_ipa_synth.phonetics import SegmentEvent
@@ -160,6 +168,7 @@ class Reader:
         )[0][0]
         gate = modal_mask(events, frames)
         source(tract, gate)
+        retraction(tract, events, spans)
         tip_motion(tract, events, self.bank)
         rng = np.random.default_rng(20261122)
         samples = self.vox.run(

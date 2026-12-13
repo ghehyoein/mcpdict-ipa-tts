@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from clarity import ease_h, modal_mask, periodic_smooth, source
+from clarity import ease_h, modal_mask, periodic_smooth, retraction, source
 from kf_ipa_synth.phonetics import SegmentEvent
 
 
@@ -29,6 +29,19 @@ assert 0 < tract[9, 22] < tract[8, 22] == tract[21, 22] <= 1
 tract.fill(0.95)
 source(tract, gate)
 assert tract.max() == 1 and (tract[10:20] == 0.95).all()
+for mark in ("t̙", "kˤ"):
+    marked = [event(0, mark), event(1, "r"), event(2, "a")]
+    tract.fill(0)
+    retraction(tract, marked, [(0, 30, 20, 0)])
+    assert np.array_equal(np.flatnonzero(tract.any(axis=0)), [0, 1, 8, 9])
+    assert tract[20, 8] < tract[24, 8] < tract[29, 8] == 0
+    assert not tract[:20].any()
+    tract.fill(0)
+    retraction(tract, marked, [(0, 20, 0, 0), (20, 30, 0, 0)])
+    assert not tract.any()
+    for vowel in ("aˤ", "a̘", "a̙"):
+        retraction(tract, [*marked[:2], event(2, vowel)], [(0, 30, 20, 0)])
+        assert not tract.any()
 t = np.arange(9600) / 16000
 for hz in [60, 176, 500]:
     y = np.sin(2 * np.pi * t * hz) + 0.09 * np.sin(2 * np.pi * t * 3411)

@@ -80,6 +80,8 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
             emit("ŋ", n, is_voiced=True)
         elif ph in ("l̩", "m̩", "n̩", "ɲ̩"):
             emit(ph[0], round(11 * factor), is_voiced=True)
+        elif ph.startswith("ɾ"):
+            emit(ph, max(3, round(3 * factor)), is_voiced=voiced)
         elif ph.startswith("r"):
             beats = max(2, round((2 if linked or i > end else 3) * factor))
             emit(ph, 2 * beats + 1, is_voiced=voiced)

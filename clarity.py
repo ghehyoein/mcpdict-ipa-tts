@@ -68,17 +68,45 @@ def periodic_smooth(x, pitches, gate):
     x += weight * (y * gain - x)
 
 
+def retraction(tract, events, spans):
+    starts = {start for start, *_ in spans}
+    columns = [KF26_INDEX[k] for k in ("HX", "HY", "TCX", "TCY")]
+    pending = None
+    for ev in events:
+        a, b = bounds(ev)
+        if a in starts or "̘" in ev.ipa:
+            pending = None
+        if ev.ipa[0] not in VOWELS:
+            if "ˤ" in ev.ipa:
+                pending = "ˤ"
+            elif "̙" in ev.ipa and pending is None:
+                pending = "̙"
+            continue
+        mark, pending = pending, None
+        if not mark or ev.ipa[0] in "ʅʯʮɿ" or "̙" in ev.ipa or "ˤ" in ev.ipa:
+            continue
+        if mark == "ˤ":
+            delta = [-0.16, 0.10, -0.15, -0.10]
+        else:
+            delta = [-0.10, 0.085, -0.09, -0.055]
+        n = min(9, b - a)
+        ramp = np.cos(np.linspace(0, np.pi / 2, n)) ** 2
+        tract[a : a + n, columns] = np.clip(tract[a : a + n, columns] + ramp[:, None] * delta, -1, 1)
+
+
 def tip_motion(tract, events, bank):
     seal = bank.raw_lookup_kf26("d", True)[10:14]
     open_tip = bank.raw_lookup_kf26("r")[10:14]
     for ev in events:
-        if not ev.ipa.startswith("r"):
+        if not ev.ipa.startswith(("r", "ɾ")):
             continue
+        tap = ev.ipa.startswith("ɾ")
         start, end = bounds(ev)
+        closing, opening = (0.50, 0.30) if tap else (0.92, 0.48)
         for i in range(start, end):
-            closed = (i - start) % 2
+            closed = abs(2 * i + 1 - start - end) <= 1 if tap else (i - start) % 2
             target = seal if closed else open_tip
-            strength = 0.92 if closed else 0.48
+            strength = closing if closed else opening
             tract[i, 10:14] += strength * (target - tract[i, 10:14])
 
 
@@ -86,20 +114,22 @@ def contacts(x, events):
     kernel = np.hanning(37)
     kernel /= kernel.sum()
     for ev in events:
-        if not ev.ipa.startswith("r"):
+        if not ev.ipa.startswith(("r", "ɾ")):
             continue
+        tap = ev.ipa.startswith("ɾ")
         a, b = bounds(ev)
         y = x[a * 320 : b * 320]
         frame_rms = np.sqrt(np.mean(y.reshape(-1, 320) ** 2, axis=1) + 1e-10)
         context = x[max(0, a - 6) * 320 : (b + 7) * 320].reshape(-1, 320)
         reference = np.max(np.sqrt(np.mean(context**2, axis=1)))
         target = reference * (0.47 if ev.is_voiced else 0.25)
-        gains = np.clip(target / frame_rms[::2], 1, 3.8)
-        centres = np.arange(0, b - a, 2) * 320 + 160
+        opened = np.array([0, b - a - 1]) if tap else np.arange(0, b - a, 2)
+        gains = np.clip(target / frame_rms[opened], 1, 6 if tap else 3.8)
+        centres = opened * 320 + 160
         envelope = np.interp(np.arange(len(y)), np.r_[0, centres, len(y) - 1], np.r_[1, gains, 1])
         y *= np.convolve(np.pad(envelope, 80, mode="edge"), np.hanning(161) / 80, "valid")
-        for i in range(a + 1, b, 2):
-            centre = i * 320 + 160
+        closures = [(a + b) * 160] if tap else range(a * 320 + 480, b * 320, 640)
+        for centre in closures:
             width = 196
             clip = x[centre - width : centre + width]
             shut = np.minimum(1, np.hanning(2 * width) * 1.38)
