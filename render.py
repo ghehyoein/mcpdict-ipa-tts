@@ -20,7 +20,7 @@ from kf_ipa_synth.pose_bank import PoseBank
 from prosody import BASE_HZ, finish, schedule, shape
 
 M = ROOT / "models"
-VOICES = ("neutral", "light")
+VOICES = ("light",)
 
 
 def session(path):
@@ -34,7 +34,7 @@ def norm(s):
 
 
 class Reader:
-    def __init__(self, *, voice="neutral"):
+    def __init__(self, *, voice="light"):
         if voice not in VOICES:
             raise ValueError(voice)
         self.voice = voice
@@ -159,7 +159,7 @@ class Reader:
             ["x_hat"], {"cond": cond[None], "x_base": base[None], "alpha": np.ones(1, "f4")}
         )[0][0]
         gate = modal_mask(events, frames)
-        source(tract, gate, light=self.voice == "light")
+        source(tract, gate)
         tip_motion(tract, events, self.bank)
         rng = np.random.default_rng(20261122)
         samples = self.vox.run(
@@ -208,7 +208,7 @@ if __name__ == "__main__":
     p.add_argument("wav")
     p.add_argument("--hz", type=float, default=BASE_HZ)
     p.add_argument("--shengxian-table", action="store_true", help="嵊縣字表单字调类模式")
-    p.add_argument("--voice", choices=VOICES, default="neutral")
+    p.add_argument("--voice", choices=VOICES, default="light")
     args = p.parse_args()
     save(
         args.wav,

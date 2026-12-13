@@ -142,7 +142,7 @@ def main():
     p.add_argument("--row", type=int, help="同字按表中次序从 1 起")
     p.add_argument("--pitch", help="用户指定的演示调值")
     p.add_argument("--wav", type=Path)
-    p.add_argument("--voice", choices=VOICES, default="neutral")
+    p.add_argument("--voice", choices=VOICES, default="light")
     args = p.parse_args()
     meta = json.loads((args.directory / "_詳情.json").read_text("utf8"))
     name = args.table

@@ -23,15 +23,12 @@ assert np.array_equal(gate, np.repeat([1, 0, 1], 10))
 tract = np.zeros((30, 26), dtype="f4")
 source(tract, gate)
 assert not tract[10:20].any() and not tract[:, :18].any()
-assert np.any(tract[:10])
-light = np.zeros_like(tract)
-source(light, gate, light=True)
-assert np.array_equal(light[10:20], tract[10:20])
-assert np.array_equal(np.flatnonzero((light != tract).any(axis=0)), [18, 20, 22])
-assert 0 < light[9, 22] < light[8, 22] == light[21, 22] <= 1
-light.fill(0.95)
-source(light, gate, light=True)
-assert light.max() == 1 and (light[10:20] == 0.95).all()
+assert np.array_equal(np.flatnonzero(tract.any(axis=0)), [18, 19, 20, 22, 24, 25])
+assert np.allclose(tract[8, [18, 19, 20, 22, 24, 25]], [0.215, 0.04, 0.10, 0.25, -0.22, -0.22])
+assert 0 < tract[9, 22] < tract[8, 22] == tract[21, 22] <= 1
+tract.fill(0.95)
+source(tract, gate)
+assert tract.max() == 1 and (tract[10:20] == 0.95).all()
 t = np.arange(9600) / 16000
 for hz in [60, 176, 500]:
     y = np.sin(2 * np.pi * t * hz) + 0.09 * np.sin(2 * np.pi * t * 3411)
