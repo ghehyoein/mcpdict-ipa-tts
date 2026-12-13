@@ -42,6 +42,7 @@ def main():
         p = PurePosixPath(path)
         if not (
             path in CONFIG
+            or path in {"README.md", "LICENSE"}
             or path in {"licenses/LICENSE", "licenses/THIRD_PARTY.md", ".gitignore", "requirements.txt"}
             or (p.suffix == ".py" and "models" not in p.parts)
         ):
