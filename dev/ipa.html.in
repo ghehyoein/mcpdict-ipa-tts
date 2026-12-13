@@ -3,134 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>IPA 发音器 · 汉字音典</title>
+<title>IPA 发音器</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
-:root{--ink:#173e39;--teal:#21695d;--muted:#627971;--line:#dbe2da;--red:#bb5035;--ipa:"Charis SIL","Doulos SIL","Gentium Plus","Times New Roman","DejaVu Serif",serif}
-body{margin:0;background:#f5f5ed;color:var(--ink);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
-button,a,select,textarea{font:inherit;color:inherit}
-button,a,select{cursor:pointer}
-button,a{border:0;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
-button:disabled,[aria-disabled=true]{opacity:.55;cursor:default;pointer-events:none}
-:focus-visible{outline:3px solid #c88243;outline-offset:3px}
-svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-[hidden]{display:none!important}
-main{width:min(794px,92%);margin:0 auto;padding:clamp(20px,5.5vh,70px) 0 28px}
-header,.line,.buttons,.row,.toolbar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header{padding:0 3px 20px;border-bottom:1px solid #ccd5ca}
-.brand{display:flex;align-items:center;gap:10px;font:bold 21px/1.2 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:2px}
-.seal{width:35px;height:35px;color:white;background:var(--red);border-radius:8px 5px 8px 5px;padding:5px;stroke-width:1.5}
-#state{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
-#state:before{content:"";width:7px;height:7px;border-radius:50%;background:#c58738;box-shadow:0 0 0 4px #c5873818}
-#state.ready:before{background:#30816c;box-shadow:0 0 0 4px #30816c16}
-h1{font:600 clamp(31px,5vw,42px)/1.3 "Songti SC","Noto Serif CJK SC",serif;margin:0;letter-spacing:1px}
-.intro{position:relative;isolation:isolate;margin:25px 0 22px}
-.intro p{margin:6px 0 0;font-size:14px;color:var(--muted)}
-#soundmark{position:absolute;right:0;top:0;z-index:-1;width:35%;height:95px;stroke-width:.95}
-.card{background:#fffefa;border:1px solid #dce1d6;border-radius:21px;overflow:hidden;box-shadow:0 12px 36px #153c330a,0 2px 5px #153c3305}
-.editor{padding:24px 29px 22px}
-label[for=ipa]{font-size:16px;font-weight:650}
-.tone{background:#eef1eb;display:flex;padding:3px;border-radius:10px;font-size:14px}
-.tone button{padding:4px 15px;color:#576e66;border-radius:7px}
-.tone button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #12372922;color:#1a6453;font-weight:650}
-.entry{position:relative;margin:14px 0 11px}
-textarea{background:#fbfcf8;border:1px solid #ced9ce;border-radius:13px;padding:16px 48px 15px 18px;width:100%;font:32px/1.5 var(--ipa);display:block;resize:vertical;min-height:91px;max-height:235px;outline:none;caret-color:var(--teal)}
-textarea:focus{border-color:var(--teal);outline:3px solid #25655812}
-textarea::placeholder{font:18px/2.6 system-ui;color:#8d9c94}
-#clear{position:absolute;right:12px;top:13px;border-radius:50%;color:#687f74;width:29px;height:29px}
-#clear:hover{background:#e7eee6}
-#keys{display:grid;grid-template-columns:repeat(16,1fr);gap:5px}
-#keys button{background:#f3f4ee;font:19px var(--ipa);height:36px;border-radius:7px}
-#keys button:hover,.example:hover{background:#e3eee6;color:#155143}
-.buttons{margin-top:22px;flex-wrap:wrap}
-.examples{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:13px;flex-wrap:wrap}
-.example{font:16px var(--ipa);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink)}
-.example small{font:13px system-ui;color:var(--muted)}
-#generate,#retry{padding:12px 23px;border-radius:11px;font-weight:600;letter-spacing:1px;background:var(--red);color:white;min-width:146px}
-#generate:hover,#retry:hover{background:#a04029}
-#problem{font-size:14px;color:#a03d25;margin:12px 0 0;overflow-wrap:anywhere}
-.player{padding:20px 29px 23px;background:#163f3a;color:#fafff7}
-#reading{font:21px/1.4 var(--ipa);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#download{font-size:14px;color:#e9f7ef;white-space:nowrap}
-#download:hover{text-decoration:underline}
-.row{margin-top:13px;gap:20px}
-#play{flex-shrink:0;width:48px;height:48px;border-radius:50%;background:#e6f2df;color:#14493e}
-#play:hover{background:white}
-#play svg{fill:currentColor;stroke-width:1.2;width:23px;height:23px}
-#play.playing #triangle,#play:not(.playing) #pause{display:none}
-.track{position:relative;flex:1;min-width:20px;height:58px}
-canvas,#seek{position:absolute;inset:0;width:100%;height:100%;margin:0}
-#seek{cursor:pointer;opacity:0}
-.track:focus-within{outline:1px solid #b5d3c9;border-radius:6px}
-#time{font:13px ui-monospace,monospace;color:#e0eee8;white-space:nowrap}
-#rate{background:#234d47;border:1px solid #4e7069;border-radius:7px;color:white;padding:6px 5px;font-size:13px}
-.details{font-size:13px;color:#a9c6bc;margin-top:10px;min-height:20px}
-details{margin:19px 3px 0;font-size:13px;color:#536d62}
-summary{cursor:pointer;width:fit-content}
-details p{margin:7px 0}
-footer{font-size:12px;color:#64766e;flex-wrap:wrap;padding:15px 3px 0}
-footer div{display:flex;gap:15px}
-footer button:hover,footer a:hover{text-decoration:underline}
-@media(max-width:690px){
- main{width:93%;padding-top:18px}
- header{padding-bottom:15px}.intro{margin:19px 2px 17px}
- #soundmark{height:51px;width:32%}.intro p{font-size:13px}
- .editor,.player{padding:18px 16px}
- #keys{grid-template-columns:repeat(8,1fr)}
- #generate,#retry{width:100%}.buttons{margin-top:16px;gap:16px}
- .row{gap:12px;flex-wrap:wrap}.track{flex-basis:65%;height:48px}
- #play{width:42px;height:42px}#time{margin-left:1px}
- #rate{margin-left:auto}.details{margin-top:6px;font-size:12px}
- .examples{gap:5px}.example{padding:6px 7px;font-size:15px}
- textarea{font-size:28px;min-height:85px;padding-left:14px}
- .brand{font-size:18px}.seal{width:31px;height:31px}
- #state{font-size:12px}footer{gap:8px}
-}
+body{margin:0;background:#f7f8f5;color:#143e37;font:16px system-ui,sans-serif}
+main{width:min(90%,570px);margin:clamp(55px,30vh,360px) auto 0}
+form{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 20px;background:white;border:1px solid #cfdad4;border-radius:16px;box-shadow:0 6px 24px #16352b0a}
+form:focus-within{border-color:#307865;box-shadow:0 0 0 3px #30786512}
+input{padding:0;border:0;outline:none;min-width:0;flex:1;background:none;color:inherit;font:26px/1.6 "Charis SIL","Doulos SIL","Times New Roman",serif}
+input::placeholder{color:#778881;font:16px system-ui,sans-serif}
+button{cursor:pointer;flex:none;border:none;background:#206755;color:white;display:grid;place-items:center;padding:0;border-radius:11px;width:44px;height:44px}
+button:hover{background:#144e41}
+button:disabled{opacity:.54;cursor:default}
+svg{width:23px;height:23px;fill:currentColor}
+button.busy svg{display:none}
+button.busy:after{content:"";width:16px;height:16px;border-radius:50%;border:2px solid #ffffff60;border-top-color:white;animation:wait .8s linear infinite}
+@keyframes wait{to{transform:rotate(360deg)}}
+output{display:block;text-align:center;font-size:14px;color:#576f67;margin-top:12px;overflow-wrap:anywhere}
+output.error{color:#ac3f23}
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand"><svg class="seal" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v2M3 4h18M1 10h22M7 4l1 6m9-6-1 6M5 13h14v9H5zM5 17.5h14"/></svg>汉字音典</div><div id="state" role="status">正在准备离线引擎</div></header>
-<section class="intro">
-<svg id="soundmark" viewBox="0 0 300 100" aria-hidden="true"></svg>
-<h1>IPA 发音器</h1>
-<p>用空格分隔音节，调值写在音节后。无调值时直接输入音标。</p>
-</section>
-<div class="card">
-<section class="editor">
-<div class="line"><label for="ipa">国际音标</label><div class="tone" role="group" aria-label="调值选择"><button id="base" aria-pressed="true">本调</button><button id="changed" aria-pressed="false">变调</button></div></div>
-<div class="entry">
-<textarea id="ipa" rows="1" maxlength="400" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="输入或粘贴 IPA">ni22 hɔ53</textarea>
-<button id="clear" aria-label="清空" title="清空"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-</div>
-<div id="keys" aria-label="常用音标"></div>
-<div class="buttons">
-<div class="examples"><span>示例</span><button class="example" data-ipa="ni22 hɔ53">ni22 hɔ53</button><button class="example" data-ipa="kˤroŋ" title="文獻上古"><small>江</small> kˤroŋ</button><button class="example" data-ipa="ma35/21">ma35/21</button></div>
-<button id="generate"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-8v12M12 2v20m5-16v12m5-8v4"/></svg><span id="action">生成发音</span></button>
-<button id="retry" hidden>重新加载</button>
-</div>
-<p id="problem" role="alert" hidden></p>
-</section>
-<section class="player" aria-label="试听">
-<div class="toolbar"><span id="reading">试听</span><a id="download" aria-disabled="true" download="IPA.wav"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载 WAV</a></div>
-<div class="row">
-<button id="play" aria-label="播放" disabled><svg viewBox="0 0 24 24"><path id="triangle" d="M6 3.5 21 12 6 20.5z"/><path id="pause" d="M5 4h4v16H5zM15 4h4v16h-4z"/></svg></button>
-<div class="track"><canvas id="wave"></canvas><input type="range" min="0" max="1000" value="0" id="seek" aria-label="播放进度" disabled></div>
-<span id="time">0.00 / 0.00 s</span>
-<select id="rate" aria-label="播放速度" title="播放速度"><option value=".5">0.5×</option><option value=".75">0.75×</option><option selected value="1">1.0×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
-</div>
-<div class="details" id="info" role="status">输入音标，点击「生成发音」即可试听。</div>
-<audio id="audio" preload="auto"></audio>
-</section>
-</div>
-<details><summary>调值和拟音怎么写？</summary>
-<p>在 ma35/21 或 ma35-21 中，本调读 35，变调读 21。只有一组调值时，两种模式读法相同。0 表示调值突然中断或嘎裂，6 表示高于 5 的音高。</p>
-<p>历史拟音可直接输入 kˤroŋ。C. 等不确定成分会略去，A 留空。部分特殊音采用近似发音。请直接输入音标，省略外层斜线和注释。</p>
-<p>每次最多输入 400 个字符。按 Ctrl 或 ⌘ 加回车生成。播放速度只影响试听。</p>
-</details>
-<footer><span>本机合成 · 音标和音频不会上传</span><div><a id="offline" hidden download="MCPDict-IPA.html">保存离线版</a><button id="license">来源与许可</button></div></footer>
+<form>
+<input id="ipa" aria-label="国际音标" placeholder="输入 IPA，按回车发音" enterkeyhint="go" maxlength="400" autofocus autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+<button aria-label="发音" title="发音" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5Q6 3 7.4 3.8L21 11.3Q22.2 12 21 12.7L7.4 20.2Q6 21 6 19.5Z"/></svg></button>
+</form>
+<output role="status"></output>
 </main>
 <script id="worker" type="text/plain">let assets,py;
 const sessions={};
@@ -190,154 +90,85 @@ self.onmessage=async({data})=>{
     const silent=await py.runPythonAsync("sound=await r.synth(ipa_input, sandhi=changed_tone)\nsave('/speech.wav',sound)\nnot bool(sound.any())");
     const wav=py.FS.readFile('/speech.wav');
     py.FS.unlink('/speech.wav');
-    postMessage({wav,silent},[wav.buffer]);
+    postMessage({ipa:data.ipa,wav,silent},[wav.buffer]);
   }catch(e){
     const m=String(e).match(/(?:ValueError|NoNucleus): (.+)/);
     if(!m) console.error(String(e));
-    postMessage({error:m?m[1]:data.assets?'加载失败，请用新版 Chrome 或 Edge 打开完整的 HTML 文件。':'生成失败，请检查音标或缩短输入后再试。',fatal:!!data.assets});
+    postMessage({ipa:data.ipa,error:m?m[1]:data.assets?'加载失败，请用新版 Chrome 或 Edge 打开完整的 HTML 文件。':'生成失败，请检查音标或缩短输入后再试。',fatal:!!data.assets});
   }
 }
 </script>
-<script id="ui">const $=id=>document.getElementById(id);
-const input=$('ipa'), audio=$('audio'), play=$('play'), seek=$('seek'), canvas=$('wave'), download=$('download');
-for(let i=0;i<19;i++){
-  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-  let d='';
-  for(let x=0;x<=300;x+=1.5){
-    const amp=39*Math.exp(-Math.pow((x-133)/44,2))+20*Math.exp(-Math.pow((x-218)/33,2))+6*Math.exp(-Math.pow((x-60)/25,2));
-    const y=50+amp*Math.sin(x*.065-i*.16)+(i-9)*.56*Math.sin(x*Math.PI/300);
-    d+=(x?'L':'M')+x+' '+y.toFixed(1);
-  }
-  path.setAttribute('d',d);path.setAttribute('stroke',i===5?'#c15639':'#317869');path.setAttribute('opacity',i===5?1:.52);
-  $('soundmark').appendChild(path);
+<script>
+const input=document.querySelector('input'), button=document.querySelector('button'), statusLine=document.querySelector('output');
+let engine,context,current,loaded=false,running=false,pending='',last='',buffer,failed=false;
+function display(message='',error=false){
+  statusLine.textContent=message;
+  statusLine.classList.toggle('error',error);
+  button.classList.toggle('busy',!!pending);
+  button.disabled=failed||!!pending||!input.value.trim();
 }
-let normal=1;
-let ready=false,busy=false,sandhi=false,request=null,worker=null,pcm=null,duration=0;
-const initial='ni22 hɔ53';
-const problem=msg=>{$('problem').textContent=msg;$('problem').hidden=!msg};
-function paint(){
-  const ratio=devicePixelRatio||1, w=canvas.clientWidth, h=canvas.clientHeight;
-  canvas.width=w*ratio;canvas.height=h*ratio;
-  const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
-  const bars=Math.floor(w/4), pct=Number(seek.value)/1000;
-  ctx.lineWidth=2.3;ctx.lineCap='round';
-  for(let i=0;i<bars;i++){
-    let peak=0;
-    if(pcm)for(let j=Math.floor(i*pcm.length/bars);j<(i+1)*pcm.length/bars;j++) peak=Math.max(peak,Math.abs(pcm[j])/normal);
-    let v=Math.max(.7,(h*.47)*Math.pow(peak,.68));
-    ctx.strokeStyle=i/bars<pct?'#ffa17e':pcm?'#9ed7bd':'#709189';
-    let x=(i+.5)*w/bars;ctx.beginPath();ctx.moveTo(x,h/2-v);ctx.lineTo(x,h/2+v);ctx.stroke();
-  }
+function stop(){
+  if(current){current.stop();current=null}
 }
-function sync(){
- const t=audio.currentTime||0;seek.value=duration?1000*t/duration:0;
- $('time').textContent=t.toFixed(2)+' / '+duration.toFixed(2)+' s';paint();
+function play(){
+  stop();
+  current=context.createBufferSource();
+  current.buffer=buffer;
+  current.connect(context.destination);
+  current.start();
 }
-function tick(){sync();if(!audio.paused)requestAnimationFrame(tick)}
-function start(){audio.playbackRate=+$('rate').value;audio.play().catch(()=>{$('info').textContent='已生成，请点击播放按钮试听。'})}
-play.onclick=()=>audio.paused?start():audio.pause();
-audio.onplay=()=>{play.classList.add('playing');play.setAttribute('aria-label','暂停');tick()};
-audio.onpause=()=>{play.classList.remove('playing');play.setAttribute('aria-label','播放');sync()};
-audio.onended=sync;seek.oninput=()=>{audio.currentTime=duration*seek.value/1000;sync()};
-$('rate').onchange=()=>audio.playbackRate=+$('rate').value;
-new ResizeObserver(paint).observe(canvas);
-function reset(){
- audio.pause();
- if(download.hasAttribute('href'))URL.revokeObjectURL(download.href);
- download.removeAttribute('href');download.setAttribute('aria-disabled','true');
- audio.removeAttribute('src');audio.load();pcm=null;duration=0;
- play.disabled=seek.disabled=true;$('reading').textContent='试听';
- $('info').textContent='点击「生成发音」试听当前输入。';sync();
+function run(){
+  if(!loaded||running||!pending)return;
+  running=true;
+  display('正在合成…');
+  engine.postMessage({ipa:pending,sandhi:false});
 }
-function edit(){
- problem('');reset();request=null;
- $('clear').hidden=!input.value;
- $('action').textContent='生成发音';
- $('generate').disabled=busy||!input.value.trim();
- input.style.height='auto';input.style.height=(input.scrollHeight+2)+'px';
+function fail(){
+  failed=true;pending='';
+  display('加载失败，请用新版 Chrome 或 Edge 重新打开。',true);
 }
-input.oninput=edit;
-input.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('generate').click()}};
-$('clear').onclick=()=>{input.value='';edit();input.focus()};
-for(const b of document.querySelectorAll('.example'))b.onclick=()=>{
- input.value=b.dataset.ipa;edit();input.setSelectionRange(input.value.length,input.value.length);
-};
-for(const k of ['ŋ','ɲ','ʔ','ɕ','ʂ','ɣ','ɾ','ʰ','ˤ','ə','ɛ','ɔ','ɑ','ɯ','ː','̃']){
- let button=document.createElement('button');button.textContent=k==='̃'?'◌̃':k;
- button.onmousedown=e=>e.preventDefault();
- button.onclick=()=>{
-   if(input.value.length>=400&&input.selectionEnd===input.selectionStart)return;
-   input.setRangeText(k,input.selectionStart,input.selectionEnd,'end');edit();input.focus()
- };
- $('keys').appendChild(button);
-}
-function choose(flag){
- if(sandhi===flag)return;sandhi=flag;
- $('base').setAttribute('aria-pressed',!flag);$('changed').setAttribute('aria-pressed',flag);edit()
-}
-$('base').onclick=()=>choose(false); $('changed').onclick=()=>choose(true);
-function begin(){
- if(!ready||busy||!request)return;
- busy=true;$('generate').disabled=true;$('action').textContent='正在合成…';
- $('info').textContent='正在本机合成发音…';worker.postMessage(request)
-}
-$('generate').onclick=()=>{
- const ipa=input.value.trim().replace(/\s+/g,' ');if(!ipa||busy)return;
- problem('');reset();request={ipa,sandhi,auto:true};$('generate').disabled=true;
- if(!ready){$('action').textContent='正在准备…';$('info').textContent='引擎就绪后将自动生成。'}
- begin();
-};
-function fail(message){
- ready=false;$('state').textContent='加载未完成';$('state').className='';
- $('generate').hidden=true;$('retry').hidden=false;problem(message)
-}
-$('retry').onclick=()=>location.reload();
 function receive({data}){
- if(data.stage){$('state').textContent=data.stage;return}
- if(data.fatal){fail(data.error);return}
- if(data.ready){
-   ready=true;$('state').textContent='离线引擎就绪';$('state').className='ready';
-   if(!request&&input.value===initial&&!sandhi)request={ipa:initial,sandhi:false,auto:false};
-   begin();return;
- }
- busy=false;$('generate').disabled=!input.value.trim();$('action').textContent='生成发音';
- if(!request)return;
- const {ipa,sandhi:changed,auto}=request;request=null;
- if(data.error){problem(data.error);$('info').textContent='请修改音标后重新生成。';return}
- const blob=new Blob([data.wav],{type:'audio/wav'});
- pcm=new Int16Array(data.wav.buffer,data.wav.byteOffset+44,(data.wav.byteLength-44)/2);duration=pcm.length/16000;normal=pcm.reduce((m,n)=>Math.max(m,Math.abs(n)),1);
- audio.src=download.href=URL.createObjectURL(blob);
- download.download=(ipa.slice(0,48).replace(/[\\/:*?"<>|\x00-\x1F]/g,'_')+(changed?'-变调':'')+'.wav');
- play.disabled=seek.disabled=false;download.setAttribute('aria-disabled','false');
- $('reading').textContent=ipa;$('reading').title=ipa;
- $('info').textContent=data.silent?'存疑音段已留空，本次输出为静音。':(auto?'已生成':'示例已就绪')+' · '+(changed?'变调':'本调')+' · 16 kHz · 单声道 · 16 位 PCM';
- sync();if(auto&&!data.silent)start()
+  if(data.fatal){fail();return}
+  if(data.stage)return;
+  if(data.ready){loaded=true;run();return}
+  running=false;
+  if(data.ipa!==pending){run();return}
+  pending='';
+  if(data.error){display(data.error,true);return}
+  if(data.silent){display('没有可确定的音段，已留空。');return}
+  try{
+    const pcm=new Int16Array(data.wav.buffer,data.wav.byteOffset+44,(data.wav.byteLength-44)/2);
+    const next=context.createBuffer(1,pcm.length,16000);
+    const samples=next.getChannelData(0);
+    for(let i=0;i<pcm.length;i++)samples[i]=pcm[i]/32768;
+    buffer=next;last=data.ipa;
+    display();play();
+  }catch{display('播放失败，请重新输入。',true)}
 }
-async function unpack(str){
- const a=Uint8Array.fromBase64?Uint8Array.fromBase64(str):Uint8Array.from(atob(str),ch=>ch.charCodeAt(0));
- return await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).blob()
-}
-function save(blob,name){
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
- setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-}
+input.oninput=()=>{stop();pending='';if(!failed)display()};
+document.querySelector('form').onsubmit=async event=>{
+  event.preventDefault();
+  const ipa=input.value.trim().replace(/\s+/g,' ');
+  if(!ipa||pending||failed)return;
+  try{
+    if(!context)context=new (window.AudioContext||window.webkitAudioContext)();
+    if(context.state!=='running')await context.resume();
+    if(ipa!==input.value.trim().replace(/\s+/g,' '))return;
+    if(ipa===last){display();play();return}
+    pending=ipa;display(loaded?'正在合成…':'正在加载，稍后自动发音…');run();
+  }catch{pending='';display('请允许浏览器播放声音后重试。',true)}
+};
 window.addEventListener('DOMContentLoaded',()=>{
- try{
-  if(!window.DecompressionStream||!window.WebAssembly)throw Error();
-  const assets=JSON.parse($('assets').textContent);
-  const notices=assets.licenses,source=assets.source;delete assets.licenses;
-  $('license').onclick=async()=>save(await unpack(notices),'MCPDict-LICENSES.txt');
-  $('license').title='下载项目和第三方许可声明';
-  const sourceButton=document.createElement('button');sourceButton.textContent='合成源码';sourceButton.title='下载浏览器版 Python 源码';
-  sourceButton.onclick=async()=>save(await unpack(source),'MCPDict-synthesis.zip');$('license').after(sourceButton);
-  if(location.protocol.startsWith('http')&&location.pathname.endsWith("/")){
-    $('offline').hidden=false;$('offline').href='MCPDict-IPA.html';
-  }
-  const url=URL.createObjectURL(new Blob([$('worker').textContent],{type:'text/javascript'}));
-  worker=new Worker(url);worker.onmessage=receive;worker.onerror=()=>fail('引擎启动失败，请使用新版 Chrome 或 Edge 打开。');
-  worker.postMessage({assets});
-  $('assets').remove();URL.revokeObjectURL(url)
- }catch{fail('请使用新版 Chrome 或 Edge 打开完整的 HTML 文件。')}
+  try{
+    if(!window.DecompressionStream||!window.WebAssembly)throw Error();
+    const url=URL.createObjectURL(new Blob([document.querySelector('#worker').textContent],{type:'text/javascript'}));
+    engine=new Worker(url);engine.onmessage=receive;engine.onerror=fail;
+    const assets=JSON.parse(document.querySelector('#assets').textContent);
+    delete assets.licenses;
+    engine.postMessage({assets});
+    document.querySelector('#assets').remove();URL.revokeObjectURL(url);
+    display();
+  }catch{fail()}
 });
 </script>
 <script id="assets" type="application/json">%%DATA%%</script>
