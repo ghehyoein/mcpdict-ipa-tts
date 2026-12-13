@@ -8,7 +8,18 @@ GLIDES = dict(zip("ᵘⁱᶦʸᵃᵄᵉᵓᵅᶷᶶᶟᵒᵋᶺ", "uiɪyaɐeɔɑ
 RELEASES = dict(zip("ᵇᵈᶢᵍᵗˡ", "bdɡɡtl", strict=True))
 AFFRICATES = {"tθ", "tç", "dɮ", "ɡɣ", "ɢʁ"}
 ALIASES = str.maketrans(
-    {"ʦ": "ts", "ʣ": "dz", "ʨ": "tɕ", "ʥ": "dʑ", "ǳ": "dz", "ɂ": "ʔ", "ǝ": "ə", "ә": "ə", "͜": "͡"}
+    {
+        "ʦ": "ts",
+        "ʣ": "dz",
+        "ʨ": "tɕ",
+        "ʥ": "dʑ",
+        "ǳ": "dz",
+        "ɂ": "ʔ",
+        "ʚ": "ɞ",
+        "ǝ": "ə",
+        "ә": "ə",
+        "͜": "͡",
+    }
 )
 SYLLABIC = "vʋβɭɹɻʑʐzʒɫȵɳɱɲrlmnŋ"
 
@@ -75,13 +86,23 @@ def register(reader):
     }:
         for suffix in ("", "ʰ", "ʱ"):
             for tie in ("", "͡"):
-                add(ph[0] + tie + ph[1] + suffix, ph, asp=suffix == "ʰ", breathy=suffix == "ʱ")
+                add(
+                    ph[0] + tie + ph[1] + suffix,
+                    ph,
+                    asp=suffix == "ʰ",
+                    breathy=suffix == "ʱ",
+                )
     for cluster in ("kw", "kv", "kʋ", "tj", "tɹ", "tr"):
         add(cluster + "ʰ", cluster[-1], prefix=cluster[0], asp=True)
     for ph in ("ts", "dz"):
         for tie in ("", "͡"):
             for suffix in ("", "ʰ"):
-                add(ph[0] + tie + ph[1] + "̻" + suffix, ph, adjustment="̻", asp=bool(suffix))
+                add(
+                    ph[0] + tie + ph[1] + "̻" + suffix,
+                    ph,
+                    adjustment="̻",
+                    asp=bool(suffix),
+                )
     for ph in ("m͡b", "n͡d", "ŋ͡ɡ", "ŋ͡g", "ŋ͡m"):
         add(ph, ph[-1], prefix=ph[0])
     for ph in ("ɤ͡ʊ", "ɑ͡ɔ"):
@@ -104,6 +125,24 @@ def register(reader):
     add("ŋ̩̊", "ŋ̥", syllabic=True)
     add("ŋ̇", "ŋ", syllabic=True)
     add("ʀ̥", "ʀ̥")
+    for ph in "kpts":
+        add(ph + "͈", ph, adjustment="͈", length=1.35)
+    for ph in "mn":
+        add(ph + "̇", ph, syllabic=True)
+    for ph in "ptkmn":
+        add(ph + "̤", ph, breathy=True)
+    for ph in VOWELS:
+        add(ph + "ʰ", ph, asp=True)
+    add("m̤̍", "m", syllabic=True, breathy=True)
+    add("ʰ", "h", reduced=True)
+    add("ʱ", "ɦ", reduced=True)
+    add("ʳ", "r", reduced=True)
+    add("ᵣ", "r", reduced=True)
+    add("ₔ", "ə", length=0.3)
+    add("ə͊", "ə", adjustment="͊")
+    add("y̩", "y")
+    add("tsʰ̃", "ts", asp=True, adjustment="̃")
+    add("a̱", "a̠")
     return extra
 
 

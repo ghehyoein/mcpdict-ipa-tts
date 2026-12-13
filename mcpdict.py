@@ -10,9 +10,12 @@ from kf_ipa_synth.phonetics import (
     mandarin_pinyin_to_narrow_ipa,
 )
 from render import VOICES, Reader, norm, save
+from sinoxenic import EAST, convert
 
 
 def pinyin(s):
+    if s in ("ea", "yai"):
+        return {"ea": "ɛ", "yai": "jai"}[s]
     if s in ("ê", "yo"):
         return {"ê": "ɛ", "yo": "jo"}[s]
     if not re.fullmatch("[a-zü]+", s):
@@ -49,7 +52,10 @@ GY = [
     "unt通俗擬音",
     "msoeg",
 ]
-MULTI = {"中唐": ["unt", "辛克"], "中原音韻": ["楊耐思", "寧繼福", "薛鳳生音位", "unt音位", "unt"]}
+MULTI = {
+    "中唐": ["unt", "辛克"],
+    "中原音韻": ["楊耐思", "寧繼福", "薛鳳生音位", "unt音位", "unt"],
+}
 OLD = {"白－沙上古", "文獻上古", "鄭張上古"}
 
 
@@ -79,7 +85,46 @@ def entries(path):
                 yield char, raw.strip()
 
 
+def variants(name, s):
+    if name in {"安岳大平", "寧遠中和", "樅陽陳瑶湖"}:
+        pair = re.fullmatch(r"(n~l|l~n|l~ȵ|z~dʒ|f~pʰ)(.+)", s)
+        if pair and has_nucleus(pair[2]):
+            return [p + pair[2] for p in pair[1].split("~")]
+    if name == "上栗" and s.endswith("ien~ŋ"):
+        return [s[:-2], s[:-3] + "ŋ"]
+    if name in {"湯陰宜溝南", "淇縣高村"} and s == "ɚ~ɭ":
+        return ["ɚ", "ɭ̩"]
+    if name == "余慶" and s.count(">") == 1:
+        before, after = s.split(">")
+        if has_nucleus(before) and has_nucleus(after):
+            return [before, after]
+    if name == "鶴山沙坪" and s == "ʔa,ɐ":
+        return ["ʔa", "ɐ"]
+    if "~" in s and all(has_nucleus(p) for p in s.split("~")):
+        return s.split("~")
+    return [s]
+
+
+def local_form(name, s):
+    if name == "中山庫充" and s == "ŋsyll.":
+        return "ŋ̍"
+    if name in {"安仁", "新邵巨口鋪"} and norm(s) == "ṇ":
+        return "n̩"
+    if name in {"赤水", "武隆", "仙居白塔"} and s in ("̩ɭ̩", "̍ŋ̍"):
+        return s[1:]
+    if name in {"南寧粟村", "浦北白石水"} and s.startswith(("tʰʰ", "tʃʰʰ")):
+        return s.replace("ʰʰ", "ʰ", 1)
+    if name == "安寧":
+        return s.replace("ɔ̜̜", "ɔ̜")
+    if name == "曲靖":
+        return s.rstrip("-=")
+    return s
+
+
 def readings(name, raw, tones):
+    if name in EAST:
+        yield from convert(name, raw, tones, Reading)
+        return
     if name == "廣韻":
         fields = raw.split("/")
         if len(fields) != 24 or not fields[18] or fields[18][-1] not in "平上去入":
@@ -119,9 +164,26 @@ def readings(name, raw, tones):
         raw = re.sub(r"〚[^〚〛]*〛$", "", raw)
     if name == "東干甘肅話":
         raw = re.sub(r"/[А-Яа-яЁёҮүҖҗҢңӘәЎўҒғ]+$", "", raw)
+    if name not in MULTI and raw.endswith("?"):
+        raise ValueError("原表存疑，跳过")
+    if (
+        name not in MULTI
+        and raw.endswith(("*", "+", "@", "/", "\\"))
+        and re.search(r"[0-9][a-z]?.$", raw)
+    ):
+        note += {"*": "俗读", "+": "又读", "@": "训读", "/": "书面读音", "\\": "口语读音"}[raw[-1]]
+        raw = raw[:-1]
+    if name == "揚州" and raw.endswith("(鄉)"):
+        note += "乡音"
+        raw = raw[:-3]
     fields = raw.split("/")
+    if name in {"蘇州東村", "古浪"} and len(fields) >= 2 and all(k in tones for k in fields[1:]):
+        first = re.fullmatch(r"([^0-9]+)([0-9]+[a-z]?)", fields[0])
+        if first and first[2] in tones:
+            fields[1:] = [first[1] + k for k in fields[1:]]
+            note += "同音段分调"
     if name not in MULTI and len(fields) > 1:
-        if not all(re.fullmatch(r"[^0-9\s]+[0-9]+[a-z]?[-=]?", f) for f in fields):
+        if not all(re.fullmatch(r"[^0-9\s/?*]+(?:[0-9]+[a-z]?)?[-=]?", f) for f in fields):
             raise ValueError("多方案需按来源解释")
         schemes = [f"{name}-{i + 1}" for i in range(len(fields))]
     else:
@@ -129,36 +191,43 @@ def readings(name, raw, tones):
     if len(fields) != len(schemes):
         raise ValueError("多方案需按来源解释")
     for scheme, s in zip(schemes, fields):
-        m = re.fullmatch(r"([^\d\s]+?)([0-9]+[a-z]?)([-=]?)", s)
+        m = re.fullmatch(r"([^0-9\s/?*+@()]+?)([0-9]+[a-z]?)?([-=]?)", s)
         if not m:
-            if name in {
-                "曲靖",
-                "1851寧波",
-                "1880台州",
-                "1884新甯",
-                "1890新會",
-                "党項",
-                "越劇",
-            } and re.fullmatch(r"[^\d\s]+", s):
-                yield Reading(scheme, s, s, note="未注调值")
-                continue
-            raise ValueError("调类缺失或未登记")
-        if m[2] not in tones:
-            raise ValueError("调类缺失或未登记")
-        value, _, _, label, *_ = tones[m[2]]
+            raise ValueError("记音格式或附注未定")
+        segment, key, mark = m.groups()
         explanation = note
-        if value and not re.fullmatch("[1-5]+", value):
-            explanation += "调值未定，仅读音段"
-            value = ""
-        segment = m[1]
+        category = value = ""
+        if key and key in tones:
+            value, _, _, label, *_ = tones[key]
+            category = key + label
+            if value and not re.fullmatch("[1-5]+", value):
+                explanation += "调值未定，仅读音段"
+                value = ""
+        elif name in MULTI or name in {"盛唐", "北宋", "蒙古字韻"}:
+            raise ValueError("调类缺失或未登记")
+        else:
+            category = key or ""
+            explanation += "调类未登记，仅读音段" if key else "未注调值"
         if name in ("普通話", "國語"):
             segment = pinyin(segment)
-            explanation = "按普通话拼音规则近似转写，未校准地区差别"
-        if "~" in segment and all(has_nucleus(part) for part in segment.split("~")):
-            for j, part in enumerate(segment.split("~"), 1):
-                yield Reading(f"{scheme}-{j}", s, part, m[2] + label, value, explanation + m[3])
-        else:
-            yield Reading(scheme, s, segment, m[2] + label, value, explanation + m[3])
+            explanation += "按普通话拼音规则近似转写，未校准地区差别"
+        if (
+            not key
+            and not has_nucleus(segment)
+            and segment not in {"m", "n", "ŋ", "ŋsyll.", "ṁ", "ṅ", "ŋ̇"}
+        ):
+            raise ValueError("无确定韵核")
+        if not key and segment in {"m", "n"}:
+            segment += "̩"
+        normalized = local_form(name, segment)
+        if normalized != segment:
+            explanation += "原表记号规范化"
+        options = (
+            variants(name, normalized) if any(c in normalized for c in "~>,") else [normalized]
+        )
+        for j, part in enumerate(options, 1):
+            tag = f"{scheme}-{j}" if len(options) > 1 else scheme
+            yield Reading(tag, s, part, category, value, explanation + mark)
 
 
 def main():

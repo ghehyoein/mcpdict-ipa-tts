@@ -60,6 +60,13 @@ def motion(tract, events, bank):
             t[:, 3] -= 0.08
             if "ʷ" in label:
                 t[:, 4:6] += 0.7 * (anchor[4:6] - t[:, 4:6])
+        if label == "͈":
+            t[:, 18:21] -= 0.24
+            t[:, 17] += 0.12
+            if b < len(tract):
+                tract[b : b + 2, 18:21] -= 0.10
+        if label == "͊":
+            t[:, 7] = np.minimum(t[:, 7], -0.25)
         if "̃" in label:
             t[:, 7] = np.maximum(t[:, 7], 0.32)
         if "̻" in label:
@@ -111,6 +118,15 @@ def detail(samples, events, spans):
         nearby = samples[max(start, a - 6) * 320 : min(end, b + 8) * 320].reshape(-1, 320)
         ref = np.clip(np.max(nearby.std(axis=1)), 0.025, 0.115)
         level = max(float(y.std()), 1e-6)
+        if label == "͈":
+            if ev.is_release:
+                y *= 1 + window * 0.35
+            elif not ev.is_closure:
+                y *= 1 + window * 0.23
+            if not ev.is_closure:
+                start_v = b * 320
+                vowel = samples[start_v : min(end * 320, start_v + 640)]
+                vowel *= np.linspace(1.24, 1, len(vowel))
         if label == "tail":
             y *= np.interp(u, [0, 0.25, 1], [1, 0.54, 0.24])
         elif label == "lead":

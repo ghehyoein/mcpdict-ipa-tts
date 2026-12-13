@@ -111,6 +111,8 @@ class Reader:
                 lengths[len(phones) - 1] = 2 if part == "ː" else 1.5
             elif part:
                 phones.extend(self.parse(part))
+        if any(k in ("ʰ", "ʱ") and i for i, k in enumerate(phones)):
+            raise ValueError("送气附标位置不明")
         if all(self.extra.get(k, {}).get("reduced") for k in phones):
             raise ValueError("上标缺少音段")
         if phones == ["ŋ"]:
@@ -170,7 +172,8 @@ class Reader:
             events, frames, f0, lookup, phon_dim=32, mask_override=mask
         )
         tract = self.tract.run(
-            ["x_hat"], {"cond": cond[None], "x_base": base[None], "alpha": np.ones(1, "f4")}
+            ["x_hat"],
+            {"cond": cond[None], "x_base": base[None], "alpha": np.ones(1, "f4")},
         )[0][0]
         gate = modal_mask(events, frames)
         source(tract, gate)

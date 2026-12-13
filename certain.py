@@ -17,6 +17,7 @@ def project(raw, *, bs=False):
     if bs:
         main, sep, gloss = text.partition(" ")
         if sep:
+            gloss = gloss.strip()
             if not (gloss.startswith("(") and gloss.endswith(")")):
                 raise ValueError("未识别的表内说明")
             notes.append("不读注释")
