@@ -9,7 +9,7 @@ from kf_ipa_synth.phonetics import (
     _MANDARIN_FINALS_NARROW,
     mandarin_pinyin_to_narrow_ipa,
 )
-from render import Reader, norm, save
+from render import VOICES, Reader, norm, save
 
 
 def pinyin(s):
@@ -142,6 +142,7 @@ def main():
     p.add_argument("--row", type=int, help="同字按表中次序从 1 起")
     p.add_argument("--pitch", help="用户指定的演示调值")
     p.add_argument("--wav", type=Path)
+    p.add_argument("--voice", choices=VOICES, default="neutral")
     args = p.parse_args()
     meta = json.loads((args.directory / "_詳情.json").read_text("utf8"))
     name = args.table
@@ -150,7 +151,7 @@ def main():
     tones = meta[name]["聲調"]
     if isinstance(tones, str):
         tones = json.loads(tones)
-    reader = Reader()
+    reader = Reader(voice=args.voice)
     chosen = []
     row = 0
     for char, raw in entries(args.directory / (name + ".tsv")):

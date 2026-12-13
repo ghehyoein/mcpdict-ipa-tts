@@ -1,6 +1,7 @@
 import numpy as np
 
 from certain import VOWELS
+from kf_ipa_synth.phonetics import KF26_INDEX
 
 
 def bounds(event):
@@ -19,9 +20,15 @@ def modal_mask(events, n):
     return gate
 
 
-def source(tract, gate):
+def source(tract, gate, *, light=False):
     tract[:, 18:20] = np.minimum(1.0, tract[:, 18:20] + gate[:, None] * [0.015, 0.04])
     tract[:, 24:26] -= (tract[:, 24:26] + 1) * (0.22 * gate[:, None])
+    if light and gate.any():
+        active = gate > 0
+        ramp = gate * (0.5 + 0.25 * (np.r_[0, gate[:-1]] + np.r_[gate[1:], 0]))
+        for name, delta in (("XB", 0.20), ("CA", 0.10), ("RA", 0.25)):
+            i = KF26_INDEX[name]
+            tract[active, i] = np.clip(tract[active, i] + ramp[active] * delta, -1, 1)
 
 
 def periodic_smooth(x, pitches, gate):
