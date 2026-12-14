@@ -14,31 +14,42 @@ cases = {
     "C.raŋ": "raŋ",
     "C．mˤok": "mˤok",
     "C．nik": "nik",
-    "［ŋ］ʷat": "at",
-    "ni［ŋ］": "ni",
-    "［k］ʰˤret": "ret",
-    "[kʰ]ˤok": "ok",
+    "［ŋ］ʷat": "ŋʷat",
+    "ni［ŋ］": "niŋ",
+    "ni[ŋ]": "niŋ",
+    "［k］uʔ": "kuʔ",
+    "ʔi［t］": "ʔit",
+    "［k］ʰˤret": "kʰˤret",
+    "[kʰ]ˤok": "kʰˤok",
     "nˤə（ŋ）ʔ": "nˤəʔ",
     "t(r)a": "ta",
-    "［r］aŋ－s": "aŋs",
+    "［r］aŋ－s": "raŋs",
     "N－kʷˤaŋ": "kʷˤaŋ",
     "Cə．ləŋ": "ələŋ",
     "（［m］ə．）ruʔ": "ruʔ",
-    "[a]ca": "ca",
-    "Cə．ts［a］mʔ": "tsAmʔ",
-    "[a]ʔ": "Aʔ",
-    "［k］r［ə］m": "rAm",
-    "［sə－l］［ə］m": "Am",
-    "kr［ə］m": "krAm",
-    "s－［q］ʷi［n|ŋ］－s": "sis",
+    "[a]ca": "aca",
+    "Cə．ts［a］mʔ": "ətsamʔ",
+    "[a]ʔ": "aʔ",
+    "［k］r［ə］m": "krəm",
+    "［sə－l］［ə］m": "sələm",
+    "kr［ə］m": "krəm",
+    "［m］ˤ［ə］［n］": "mˤən",
+    "［l］［u］": "lu",
 }
 for raw, expected in cases.items():
     (item,) = readings("白－沙上古", raw, {})
-    assert item.original == raw and item.ipa == expected and "略去" in item.note, (raw, item)
+    assert item.original == raw and item.ipa == expected, (raw, item)
     assert np.array_equal(r.synth(raw), r.synth(expected)), raw
+assert project("ni［ŋ］")[0] == "ni"
+assert project("ni［ŋ］ (W dialect)", bs=True)[0] == "niŋ"
+raw = "s－［q］ʷi［n|ŋ］－s"
+items = list(readings("白－沙上古", raw, {}))
+assert [i.ipa for i in items] == ["sqʷins", "sqʷiŋs"]
+assert all(i.original == raw for i in items)
+assert np.array_equal(r.synth(raw), r.synth("sqʷins sqʷiŋs"))
 assert r.segments("ca")[0][0] == "c"
 assert not np.array_equal(r.synth("ca"), r.synth("Ca"))
-for raw in ("C.", "［k］", "t（ə）m", "［m］ˤ［ə］［n］", "［l］［u］", "A", "C. A"):
+for raw in ("C.", "［k］", "t（ə）m", "A", "C. A"):
     audio = r.synth(raw)
     assert len(audio) == 3840 and not audio.any(), raw
     if " " not in raw:

@@ -42,7 +42,7 @@ for name, raw, expected in [
     ("永定", "sei1@", ["sei33"]),
     ("平定", "liəʔ7/", ["liəʔ35"]),
     ("蘇州東村", "tsɿ1/3", ["tsɿ33", "tsɿ313"]),
-    ("白－沙上古", "［ŋ］ew  (< uvular?)", ["ew"]),
+    ("白－沙上古", "［ŋ］ew  (< uvular?)", ["ŋew"]),
 ]:
     opts = list(readings(name, raw, tones))
     assert [o.ipa for o in opts] == expected, (name, raw, opts)

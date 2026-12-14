@@ -66,7 +66,11 @@ for raw, expected, ms in [
     start = ms * 16
     assert x[:start].any() and x[start + 3840 :].any(), raw
     assert not x[start : start + 3840].any(), raw
-for raw in ("A", "C.", "［t．qʰ］（r）A", "［ɢ］（r）A"):
+for raw in ("［t．qʰ］（r）A", "［ɢ］（r）A"):
+    (item,) = readings("白－沙上古", raw, {})
+    assert item.segment.endswith("A") and not item.silent
+    assert np.array_equal(r.synth(raw), item.audio(r))
+for raw in ("A", "C."):
     (item,) = readings("白－沙上古", raw, {})
     assert item.silent and not item.segment
     assert not np.any(r.synth(raw)) and not item.audio(r).any()
@@ -109,5 +113,5 @@ for name, raw in [("白－沙上古", "［ɢ［（r）ə［r］"), ("禹州", ",
     assert item.silent and not item.audio(r).any()
 kinds = list(readings("東莞東坑", "t/tsai/i1", tones))
 assert [x.ipa for x in kinds] == ["tai55", "tsi55"] and kinds[0].scheme != kinds[1].scheme
-assert np.array_equal(r.synth("kr［ə］m"), r.synth("krAm"))
+assert np.array_equal(r.synth("kr［ə］m"), r.synth("krəm"))
 print("passed")

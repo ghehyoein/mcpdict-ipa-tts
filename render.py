@@ -12,7 +12,7 @@ import onnxruntime as ort
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from approximation import bare_ipa
-from articulation import detail, motion
+from articulation import close_oral_i, detail, motion
 from certain import prepare
 from clarity import (
     contacts,
@@ -25,7 +25,7 @@ from clarity import (
 )
 from kf_ipa_synth.baseline import build_condition_from_segments, kf26_and_f0_to_m27
 from kf_ipa_synth.m27_contract import normalize_f0_m27
-from kf_ipa_synth.phonetics import PHON_FEAT_NAMES_32, SegmentEvent
+from kf_ipa_synth.phonetics import KF26_INDEX, PHON_FEAT_NAMES_32, SegmentEvent
 from kf_ipa_synth.pose_bank import PoseBank
 from modifiers import ALIASES, register
 from prosody import (
@@ -221,6 +221,7 @@ class Reader:
         retraction(tract, events, spans)
         tip_motion(tract, events, self.bank)
         motion(tract, events, self.bank)
+        close_oral_i(tract, events, KF26_INDEX["VO"])
         rng = np.random.default_rng(20261122)
         samples = self.vox.run(
             None,

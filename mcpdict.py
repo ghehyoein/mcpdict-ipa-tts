@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from approximation import DONGKENG, TABLES, approximate
-from certain import NoNucleus, has_nucleus, project
+from certain import NoNucleus, baxter_forms, has_nucleus, project
 from jyutping import hong_kong
 from kf_ipa_synth.phonetics import (
     _MANDARIN_FINALS_NARROW,
@@ -225,14 +225,18 @@ def readings(name, raw, tones):
         return
     if name in OLD:
         forms = raw.partition("〚")[0].split("/") if name == "鄭張上古" else [raw]
-        for i, original in enumerate(forms):
+        if name == "白－沙上古":
+            forms = baxter_forms(raw)
+        for i, form in enumerate(forms):
+            original = raw if name == "白－沙上古" else form
             scheme = ("後期" if i else "本音") if name == "鄭張上古" else name
+            if name == "白－沙上古" and len(forms) > 1:
+                scheme += str(i + 1)
             try:
-                form = original
                 if name == "鄭張上古" and original in {"ɡren*", "spʰrins?"}:
                     form = original[:-1]
                 segment, note = project(form, bs=name == "白－沙上古")
-                if form != original:
+                if name == "鄭張上古" and form != original:
                     note = "近似，原表存疑；" + note
             except NoNucleus as exc:
                 yield Reading(scheme, original, "", note=str(exc), silent=True)

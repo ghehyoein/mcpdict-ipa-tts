@@ -34,7 +34,7 @@ assert get("老國音", "kə")[0].category == "輕聲"
 assert get("中唐", "tʂu1/tʂʅu1")[1].ipa == "tʂʅu"
 assert get("鄭張上古", "zrɯs/zrɯʔ〚鉏吏{切}〛")[1].ipa == "zrɯʔ"
 assert get("中原音韻", "**i4/i4/i4/i4/i4**")[4].category == "4去"
-assert get("白－沙上古", "［k］ʰˤret")[0].ipa == "ret"
+assert get("白－沙上古", "［k］ʰˤret")[0].ipa == "kʰˤret"
 assert get("文獻上古", "C.rəŋ")[0].ipa == "rəŋ"
 pairs = [
     ("ɿ", "ʅ"),

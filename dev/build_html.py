@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import io
 import json
+import os
 import tarfile
 import urllib.request
 import zipfile
@@ -26,14 +27,25 @@ MODULES = (
     "kf_ipa_synth/phonetics", "kf_ipa_synth/pose_bank", "kf_ipa_synth/schema",
     "kf_ipa_synth/text2ipa", "kf_ipa_synth/tract_backend",
 )
+DICTIONARY_MODULES = ("mcpdict", "sinoxenic", "jyutping", "dictionary_voice")
 
 
 def fetch(url, digest):
+    directory = os.environ.get("IPA_TTS_CACHE")
+    if directory:
+        path = Path(directory) / digest
+        if path.is_file():
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() == digest:
+                return data
     print(url, flush=True)
     with urllib.request.urlopen(url, timeout=90) as response:
         data = response.read()
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(f"SHA-256 mismatch: {url}")
+    if directory:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
     return data
 
 
@@ -68,10 +80,10 @@ def adapt(source):
     return source
 
 
-def engine():
+def engine(modules=None):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        for name in [n + ".py" for n in MODULES] + sorted(CONFIG):
+        for name in [n + ".py" for n in (modules or MODULES)] + sorted(CONFIG):
             content = (ROOT / name).read_bytes()
             if name == "render.py":
                 content = adapt(content.decode("utf-8").replace("\r\n", "\n")).encode()
@@ -79,7 +91,7 @@ def engine():
     return buffer.getvalue()
 
 
-def resources():
+def resources(*, dictionary=False):
     assets = package(
         PYODIDE, "89d5d952675eb08e11286e52c7238f1248ce71726e896db9703e73bef23dc343",
         ["pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"],
@@ -105,7 +117,7 @@ def resources():
     with zipfile.ZipFile(io.BytesIO(assets[name])) as wheel:
         notices.extend(wheel.read(fn) for fn in wheel.namelist() if "LICENSE" in fn)
     assets["licenses"] = b"\n\n".join(notices)
-    assets["source"] = engine()
+    assets["source"] = engine(MODULES + DICTIONARY_MODULES if dictionary else MODULES)
     for path, expected in WEIGHTS.items():
         model = (ROOT / path).read_bytes()
         if hashlib.sha1(b"blob %d\0" % len(model) + model).hexdigest() != expected:

@@ -177,3 +177,20 @@ def detail(samples, events, spans):
         ):
             gain = np.clip(ref * (0.29 if ev.is_voiced else 0.18) / level, 1, 2.4)
             y *= 1 + window * (gain - 1)
+
+
+def close_oral_i(tract, events, opening):
+    def nasal(event):
+        return event.ipa.startswith(tuple("mnŋɲɳɱɴȵ")) or "̃" in event.ipa + event.raw_label
+
+    for index, event in enumerate(events):
+        if event.ipa != 'i' or event.raw_label:
+            continue
+        start, end = round(event.start_sec * 50), round(event.end_sec * 50)
+        onset = index > 0 and nasal(events[index - 1])
+        coda = index + 1 < len(events) and nasal(events[index + 1])
+        for frame in range(start, end):
+            weight = min(3, frame - start + 1 if onset else 3, end - frame if coda else 3) / 3
+            current = tract[frame, opening]
+            if current > -0.90:
+                tract[frame, opening] = current + weight * (-0.90 - current)

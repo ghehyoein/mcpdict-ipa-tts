@@ -15,22 +15,15 @@ class NoNucleus(ValueError):
     pass
 
 
+def baxter_forms(raw):
+    main, sep, gloss = raw.partition(" ")
+    match = re.search(r"［n\|ŋ］|\[n\|ŋ\]", main)
+    if not match:
+        return [raw]
+    return [main[:match.start()] + c + main[match.end():] + sep + gloss for c in ("n", "ŋ")]
+
+
 def project(raw, *, bs=False):
-    try:
-        return _project(raw, bs)
-    except NoNucleus:
-        if not bs:
-            raise
-        main = raw.strip().partition(" ")[0]
-        matches = list(re.finditer(r"\[[aeiouə][jkw]?\]|［[aeiouə][jkw]?］", main))
-        if not matches:
-            raise
-        m = matches[-1]
-        segment, note = _project(main[: m.start()] + "A" + main[m.end() :], True)
-        return segment, "略去 " + m[0] + "；" + note
-
-
-def _project(raw, bs):
     text = raw.strip()
     notes = []
     if bs:
@@ -41,6 +34,15 @@ def _project(raw, bs):
                 raise ValueError("未识别的表内说明")
             notes.append("不读注释")
             text = main
+        stack = []
+        for c in text:
+            if c in OPEN:
+                stack.append(OPEN[c])
+            elif c in CLOSE and (not stack or stack.pop() != c):
+                raise ValueError("括号不匹配")
+        if stack:
+            raise ValueError("括号未闭合")
+        text = text.translate(str.maketrans("", "", "[]［］"))
     if not text:
         raise ValueError("不确定或多方案，须分开释读")
     out = []
@@ -101,7 +103,7 @@ def prepare(text):
     if re.search(r"\s[（(]", text):
         raise ValueError("含文字注释，请从字表选择读音")
     projected = []
-    for token in text.split():
+    for token in (form for word in text.split() for form in baxter_forms(word)):
         if re.search(r"[CNSA\[\]［］()（）．·－?？]", token):
             try:
                 token = project(token, bs="［" in token or "[" in token)[0]
