@@ -12,7 +12,15 @@ import onnxruntime as ort
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from approximation import bare_ipa
-from articulation import close_oral_i, detail, isolated_i_pose, motion, soften_isolated_i
+from articulation import (
+    close_oral_i,
+    detail,
+    ease_high_i,
+    isolated_i_pose,
+    motion,
+    reduce_i_hiss,
+    soften_isolated_i,
+)
 from certain import prepare
 from clarity import (
     contacts,
@@ -231,6 +239,7 @@ class Reader:
         envelope = rng.standard_normal((1, 2, frames * 2)).astype("f4")
         excitation = rng.standard_normal((1, 1, frames * 320)).astype("f4")
         soften_isolated_i(tract, excitation, isolated_i, gate)
+        high_i = ease_high_i(tract, events, pitches, gate)
         samples = self.vox.run(
             None,
             {
@@ -241,6 +250,7 @@ class Reader:
             },
         )[0].ravel()
         periodic_smooth(samples, pitches, gate)
+        reduce_i_hiss(samples, high_i)
         contacts(samples, events)
         ease_h(samples, events)
         detail(samples, events, spans)

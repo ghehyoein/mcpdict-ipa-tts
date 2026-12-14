@@ -13,6 +13,34 @@ from render import Reader
 
 
 class OralVowelTest(unittest.TestCase):
+    def test_high_i(self):
+        reader = Reader()
+
+        def measure(x):
+            vowel = x[-3840:][960:-960]
+            power = abs(np.fft.rfft(vowel * np.hanning(len(vowel)), 16000)) ** 2
+            return 120 + np.argmax(power[120:320]), power[4400:].sum() / power.sum()
+
+        for ipa in ("i55", "i66", "ni55", "si55", "ɕi55"):
+            with patch("render.ease_high_i", return_value=[]):
+                before = reader.synth(ipa)
+            after = reader.synth(ipa)
+            self.assertEqual(after.size, before.size)
+            old_pitch, old_high = measure(before)
+            pitch, high = measure(after)
+            self.assertLessEqual(abs(pitch - old_pitch), 2, ipa)
+            self.assertLess(high, 0.35 * old_high, ipa)
+            if ipa.startswith(("s", "ɕ")):
+                ratio = np.std(np.diff(after[:1600])) / np.std(np.diff(before[:1600]))
+                self.assertLess(abs(20 * np.log10(ratio)), 1, ipa)
+
+    def test_high_i_scope(self):
+        reader = Reader()
+        for ipa in ("i", "i33", "ni11", "ĩ55", "iᶻ55", "iⁿ55", "iː55", "ɪ55"):
+            with patch("render.ease_high_i", return_value=[]):
+                before = reader.synth(ipa)
+            np.testing.assert_array_equal(reader.synth(ipa), before, err_msg=ipa)
+
     def test_isolated_i(self):
         reader = Reader()
         original = reader.bank.raw_lookup_kf26("i")

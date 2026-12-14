@@ -198,6 +198,42 @@ def soften_isolated_i(tract, excitation, events, gate):
         excitation[..., start * 320 : end * 320] *= np.repeat(1 - 0.76 * voiced, 320)
 
 
+def ease_high_i(tract, events, pitches, gate):
+    regions = []
+    for event in events:
+        if event.ipa != "i" or event.raw_label != "plain_i":
+            continue
+        a, b = bounds(event)
+        u = np.clip((np.asarray(pitches[a:b]) - 188) / 26, 0, 1)
+        strength = u * u * (3 - 2 * u) * gate[a:b]
+        if not strength.any():
+            continue
+        if a:
+            strength *= np.minimum(1, np.arange(b - a) / 2)
+        if b < len(tract):
+            strength *= np.minimum(1, np.arange(b - a)[::-1] / 2)
+        for name, shift in (
+            ("JA", -0.06), ("TTY", -0.045), ("TBY", -0.045), ("TCY", -0.022),
+            ("PR", -0.045), ("CA", 0.015), ("XB", np.linspace(0.04, 0, b - a)),
+        ):
+            col = tract[a:b, KF26_INDEX[name]]
+            np.clip(col + strength * shift, -1, 1, out=col)
+        regions.append((a, b, strength))
+    return regions
+
+
+def reduce_i_hiss(samples, regions):
+    if not regions:
+        return
+    cutoff = 3600 / 8000
+    kernel = np.sinc(cutoff * np.arange(-18, 19)) * np.hanning(37)
+    kernel /= kernel.sum()
+    for a, b, strength in regions:
+        y = samples[a * 320 : b * 320]
+        weight = np.interp(np.arange(len(y)), np.arange(b - a) * 320 + 159.5, strength)
+        y += 0.72 * weight * (np.convolve(y, kernel, "same") - y)
+
+
 def relax_i(tract, start, end, pitches, gate):
     frames = np.arange(start, end)
     weight = np.interp(pitches[start:end], [140, 176, 222, 250], [0.42, 0.64, 1.0, 1.06])
