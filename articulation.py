@@ -189,7 +189,7 @@ def isolated_i_pose(bank):
     return pose
 
 
-def soften_isolated_i(tract, excitation, events, gate, pitches):
+def soften_isolated_i(tract, excitation, events, gate, pitches, reference):
     for event in events:
         start, end = bounds(event)
         voiced = gate[start:end]
@@ -201,7 +201,8 @@ def soften_isolated_i(tract, excitation, events, gate, pitches):
         ):
             col = tract[start:end, KF26_INDEX[name]]
             np.clip(col + voiced * delta, -1, 1, out=col)
-        excitation[..., start * 320 : end * 320] *= np.repeat(1 - 0.91 * voiced, 320)
+        attenuation = 0.91 - 0.11 * reference[start:end]
+        excitation[..., start * 320 : end * 320] *= np.repeat(1 - attenuation * voiced, 320)
 
 
 def smooth_isolated_i(samples, events, pitches, gate):
@@ -235,7 +236,7 @@ def balance_palatal_onset(samples, start, boundary):
     y *= 10 ** (db / 20)
 
 
-def ease_high_i(tract, events, pitches, gate):
+def ease_high_i(tract, events, pitches, gate, reference):
     regions = []
     for event in events:
         if event.ipa != "i" or event.raw_label != "plain_i":
@@ -249,13 +250,14 @@ def ease_high_i(tract, events, pitches, gate):
             strength *= np.minimum(1, np.arange(b - a) / 2)
         if b < len(tract):
             strength *= np.minimum(1, np.arange(b - a)[::-1] / 2)
+        correction = strength * (1 - reference[a:b])
         for name, shift in (
             ("JA", -0.06), ("TTY", -0.045), ("TBY", -0.045), ("TCY", -0.022),
             ("PR", -0.045), ("CA", 0.015), ("XB", np.linspace(0.04, 0, b - a)),
         ):
             col = tract[a:b, KF26_INDEX[name]]
-            np.clip(col + strength * shift, -1, 1, out=col)
-        regions.append((a, b, strength))
+            np.clip(col + correction * shift, -1, 1, out=col)
+        regions.append((a, b, strength * (1 - 0.85 * reference[a:b])))
     return regions
 
 

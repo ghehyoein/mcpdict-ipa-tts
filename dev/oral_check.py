@@ -40,7 +40,52 @@ class OralVowelTest(unittest.TestCase):
             reader.synth("ni55 ɕi55 li55")
             onset.assert_called_once()
 
-    def test_high_i(self):
+    def test_isolated_high_i_timbre(self):
+        reader = Reader()
+
+        def spectrum(x):
+            middle = x[960:-960]
+            power = abs(np.fft.rfft(middle * np.hanning(len(middle)), 16000)) ** 2
+            return power / power.sum()
+
+        neutral = spectrum(reader.synth("i"))
+        for ipa, target in (("i44", 198), ("i55", 222), ("i66", 249)):
+            x = reader.synth(ipa)
+            self.assertEqual(len(x), 3840)
+            power = spectrum(x)
+            pitch = 120 + np.argmax(power[120:300])
+            self.assertLessEqual(abs(pitch - target), 2, ipa)
+            for band, limit in ((slice(2400, 3400), 3), (slice(4400, None), 5)):
+                ratio = power[band].sum() / neutral[band].sum()
+                self.assertLess(abs(10 * np.log10(ratio)), limit, ipa)
+
+    def test_isolated_high_i_contours(self):
+        reader = Reader()
+
+        def pitch(x):
+            spectrum = abs(np.fft.rfft(x * np.hanning(len(x)), 16000))
+            return 100 + np.argmax(spectrum[100:300])
+
+        for ipa, direction in (("i35", 1), ("i53", -1), ("i61", -1)):
+            x = reader.synth(ipa)
+            change = pitch(x[-1200:]) - pitch(x[:1200])
+            self.assertGreater(direction * change, 20, ipa)
+        np.testing.assert_array_equal(reader.synth("i22/55", sandhi=True), reader.synth("i55"))
+        np.testing.assert_array_equal(reader.synth("i22/55"), reader.synth("i22"))
+        x = reader.synth("i405")
+        middle = len(x) // 2
+        self.assertLess(x[middle - 64 : middle + 64].std(), 0.08 * x.std())
+
+    def test_isolated_high_i_scope(self):
+        reader = Reader()
+        with patch("render.isolated_i_reference") as guide:
+            guide.side_effect = lambda p, spans, gate: (p, np.zeros_like(gate))
+            reader.synth("i i11 i22 i33 ni55 ɕi55 ĩ55 iᶻ55 iⁿ55 iː55 ɪ55")
+            self.assertEqual(guide.call_args.args[1], [])
+            reader.synth("i55 i11 i35")
+            self.assertEqual(guide.call_args.args[1], [(0, 10), (20, 30)])
+
+    def test_high_i_after_consonant(self):
         reader = Reader()
 
         def measure(x):
@@ -48,7 +93,7 @@ class OralVowelTest(unittest.TestCase):
             power = abs(np.fft.rfft(vowel * np.hanning(len(vowel)), 16000)) ** 2
             return 120 + np.argmax(power[120:320]), power[4400:].sum() / power.sum()
 
-        for ipa in ("i55", "i66", "ni55", "si55", "ɕi55"):
+        for ipa in ("ni55", "li66", "si55", "ɕi55"):
             with patch("render.ease_high_i", return_value=[]):
                 before = reader.synth(ipa)
             after = reader.synth(ipa)

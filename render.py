@@ -68,6 +68,21 @@ def silence():
     return np.zeros(GAP_FRAMES * 320, dtype=np.float32)
 
 
+def isolated_i_reference(pitches, spans, gate):
+    guide = np.asarray(pitches, dtype=float).copy()
+    weight = np.zeros_like(gate)
+    for start, end in spans:
+        target = guide[start:end]
+        mix = np.clip((target.max() - 188) / 8, 0, 1)
+        if not mix:
+            continue
+        neutral = shape(end - start, BASE_HZ, None, 0, 0, 0, 1)
+        strength = mix * mix * (3 - 2 * mix) * gate[start:end]
+        target[:] = (1 - strength) * target + strength * neutral
+        weight[start:end] = strength
+    return guide, weight
+
+
 class Reader:
     def __init__(self, *, voice="light"):
         if voice not in VOICES:
@@ -178,6 +193,7 @@ class Reader:
 
         spans = []
         isolated_i = set()
+        high_isolated_i = []
         palatal_i = []
         interruptions = []
         tokens = text.split()
@@ -188,6 +204,8 @@ class Reader:
             attack, tail = schedule(self, phones, lengths, add, add_nasal, len(tokens) > 1)
             if len(phones) == 1 and events[-1].raw_label == "plain_i":
                 isolated_i.add(events[-1])
+                if m[2] and any(d in "456" for d in m[2]):
+                    high_isolated_i.append((start, len(pitches)))
             if phones == ["ɕ", "i"] and not lengths:
                 palatal_i.append((start, start + attack))
             n = len(pitches) - start
@@ -220,18 +238,21 @@ class Reader:
                 weights[[0, 1, 8, 9]] = 0.8
             return weights
 
-        f0 = normalize_f0_m27(np.asarray(pitches, "f4"))
-        cond, base, *_ = build_condition_from_segments(
-            events, frames, f0, lookup, phon_dim=32, mask_override=mask
-        )
         gate = modal_mask(events, frames)
-        if interruptions:
+        creaky = [slice(round(c - r), round(c + r)) for c, r in interruptions]
+        for region in creaky:
+            gate[region] = 0
+        guide, reference = isolated_i_reference(pitches, high_isolated_i, gate)
+        f0 = normalize_f0_m27(np.asarray(pitches, "f4"))
+        tract_f0 = normalize_f0_m27(guide) if high_isolated_i else f0
+        cond, base, *_ = build_condition_from_segments(
+            events, frames, tract_f0, lookup, phon_dim=32, mask_override=mask
+        )
+        if creaky:
             features = cond[:, -len(PHON_FEAT_NAMES_32) - 1 : -1]
-            for center, radius in interruptions:
-                region = slice(round(center - radius), round(center + radius))
+            for region in creaky:
                 features[region, PHON_FEAT_NAMES_32.index("phonation_creaky")] = 1
                 features[region, PHON_FEAT_NAMES_32.index("phonation_breathy")] = 0
-                gate[region] = 0
         tract = self.tract.run(
             ["x_hat"],
             {"cond": cond[None], "x_base": base[None], "alpha": np.ones(1, "f4")},
@@ -240,12 +261,12 @@ class Reader:
         retraction(tract, events, spans)
         tip_motion(tract, events, self.bank)
         motion(tract, events, self.bank)
-        close_oral_i(tract, events, KF26_INDEX["VO"], pitches, gate)
+        close_oral_i(tract, events, KF26_INDEX["VO"], guide, gate)
         rng = np.random.default_rng(20261122)
         envelope = rng.standard_normal((1, 2, frames * 2)).astype("f4")
         excitation = rng.standard_normal((1, 1, frames * 320)).astype("f4")
-        soften_isolated_i(tract, excitation, isolated_i, gate, pitches)
-        high_i = ease_high_i(tract, events, pitches, gate)
+        soften_isolated_i(tract, excitation, isolated_i, gate, guide, reference)
+        high_i = ease_high_i(tract, events, pitches, gate, reference)
         for start, boundary in palatal_i:
             palatal_onset(tract, start, boundary)
         samples = self.vox.run(
