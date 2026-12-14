@@ -189,13 +189,50 @@ def isolated_i_pose(bank):
     return pose
 
 
-def soften_isolated_i(tract, excitation, events, gate):
+def soften_isolated_i(tract, excitation, events, gate, pitches):
     for event in events:
         start, end = bounds(event)
         voiced = gate[start:end]
-        gap = tract[start:end, KF26_INDEX["CA"]]
-        np.maximum(-1, gap - 0.035 * voiced, out=gap)
-        excitation[..., start * 320 : end * 320] *= np.repeat(1 - 0.76 * voiced, 320)
+        high = np.clip((np.asarray(pitches[start:end]) - 140) / 82, 0, 1)
+        for name, delta in (
+            ("HX", 0.15 + 0.18 * high), ("TCX", 0.15), ("TCY", 0.13 + 0.03 * high),
+            ("TBY", 0.04 * high), ("TTY", 0.03 * high), ("PR", 0.07 * high),
+            ("LD", 0.10), ("LP", -0.07), ("RA", 0.095), ("CA", -0.035),
+        ):
+            col = tract[start:end, KF26_INDEX[name]]
+            np.clip(col + voiced * delta, -1, 1, out=col)
+        excitation[..., start * 320 : end * 320] *= np.repeat(1 - 0.91 * voiced, 320)
+
+
+def smooth_isolated_i(samples, events, pitches, gate):
+    for event in events:
+        a, b = bounds(event)
+        y = samples[320 * a : 320 * b]
+        t = np.arange(len(y))
+        centers = np.arange(b - a) * 320 + 159.5
+        phase = np.cumsum(np.interp(t, centers, pitches[a:b])) / 16000
+        edge = np.minimum(phase - phase[0], phase[-1] - phase)
+        weight = np.clip(edge - 2, 0, 1) * np.interp(t, centers, gate[a:b])
+        upper = y - np.convolve(y, np.hanning(11) / 5, "same")
+        aligned = sum(np.interp(phase + n, phase, upper) for n in (-2, -1, 1, 2))
+        y += weight * (0.25 * aligned - 0.80 * upper)
+
+
+def palatal_onset(tract, start, boundary):
+    strength = np.r_[np.linspace(0.78, 1.14, boundary - start), 1.46, 1.05, 0.35]
+    for name, delta in (
+        ("TTX", -0.089), ("TTY", 0.03), ("TBY", 0.055), ("TCY", 0.075),
+        ("LP", 0.075), ("PS", -0.16), ("PR", -0.10),
+    ):
+        col = tract[start : boundary + 3, KF26_INDEX[name]]
+        np.clip(col + strength * delta, -1, 1, out=col)
+
+
+def balance_palatal_onset(samples, start, boundary):
+    y = samples[start * 320 : (boundary + 3) * 320]
+    db = np.interp(np.arange(len(y)), [0, len(y) - 1440, len(y) - 480, len(y) - 1],
+                   [-6.5, -6.5, -3, 0])
+    y *= 10 ** (db / 20)
 
 
 def ease_high_i(tract, events, pitches, gate):

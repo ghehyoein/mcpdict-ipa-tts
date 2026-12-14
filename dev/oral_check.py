@@ -13,6 +13,33 @@ from render import Reader
 
 
 class OralVowelTest(unittest.TestCase):
+    def test_isolated_i_resonance(self):
+        reader = Reader()
+        for ipa in ("i", "i11", "i33", "i55", "i66"):
+            x = reader.synth(ipa)[960:-960]
+            power = abs(np.fft.rfft(x * np.hanning(len(x)), 16000)) ** 2
+            self.assertGreater(power[2600:3400].sum(), power[800:1800].sum(), ipa)
+            self.assertLess(power[4400:].sum() / power.sum(), 0.00025, ipa)
+
+    def test_palatal_onset(self):
+        reader = Reader()
+
+        def centre(ipa):
+            x = reader.synth(ipa)[:1600]
+            power = abs(np.fft.rfft(x * np.hanning(len(x)), 16000))[2000:] ** 2
+            return np.average(np.arange(2000, 8001), weights=power)
+
+        for tone in ("", "55", "66"):
+            palatal = centre("ɕi" + tone)
+            self.assertLess(palatal + 700, centre("si" + tone))
+            self.assertGreater(palatal, centre("ʃi" + tone) + 250)
+
+        with patch("render.palatal_onset") as onset:
+            reader.synth("si tɕi tɕʰi ɕy ɕa ɕiː ɕĩ ɕiᶻ ɕin")
+            onset.assert_not_called()
+            reader.synth("ni55 ɕi55 li55")
+            onset.assert_called_once()
+
     def test_high_i(self):
         reader = Reader()
 

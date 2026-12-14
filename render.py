@@ -13,12 +13,15 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from approximation import bare_ipa
 from articulation import (
+    balance_palatal_onset,
     close_oral_i,
     detail,
     ease_high_i,
     isolated_i_pose,
     motion,
+    palatal_onset,
     reduce_i_hiss,
+    smooth_isolated_i,
     soften_isolated_i,
 )
 from certain import prepare
@@ -175,6 +178,7 @@ class Reader:
 
         spans = []
         isolated_i = set()
+        palatal_i = []
         interruptions = []
         tokens = text.split()
         for pos, syll in enumerate(tokens):
@@ -184,6 +188,8 @@ class Reader:
             attack, tail = schedule(self, phones, lengths, add, add_nasal, len(tokens) > 1)
             if len(phones) == 1 and events[-1].raw_label == "plain_i":
                 isolated_i.add(events[-1])
+            if phones == ["ɕ", "i"] and not lengths:
+                palatal_i.append((start, start + attack))
             n = len(pitches) - start
             pitches[start:] = shape(n, hz, m[2], attack, tail, pos, len(tokens))
             spans.append((start, start + n, attack, tail))
@@ -238,8 +244,10 @@ class Reader:
         rng = np.random.default_rng(20261122)
         envelope = rng.standard_normal((1, 2, frames * 2)).astype("f4")
         excitation = rng.standard_normal((1, 1, frames * 320)).astype("f4")
-        soften_isolated_i(tract, excitation, isolated_i, gate)
+        soften_isolated_i(tract, excitation, isolated_i, gate, pitches)
         high_i = ease_high_i(tract, events, pitches, gate)
+        for start, boundary in palatal_i:
+            palatal_onset(tract, start, boundary)
         samples = self.vox.run(
             None,
             {
@@ -251,6 +259,9 @@ class Reader:
         )[0].ravel()
         periodic_smooth(samples, pitches, gate)
         reduce_i_hiss(samples, high_i)
+        smooth_isolated_i(samples, isolated_i, pitches, gate)
+        for start, boundary in palatal_i:
+            balance_palatal_onset(samples, start, boundary)
         contacts(samples, events)
         ease_h(samples, events)
         detail(samples, events, spans)
