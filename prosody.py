@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 import numpy as np
 
@@ -212,6 +213,9 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
             )
             emit(ph, 2 * beats + 1, is_voiced=voiced)
         elif ph[0] in VOWELS:
+            if phones[i] == "i" and not a and i not in lengths:
+                if i + 1 == len(phones) or unicodedata.category(phones[i + 1][0]) != "Lm":
+                    label = "plain_i"
             frames = 10 if linked else 12
             if checked:
                 frames -= 2

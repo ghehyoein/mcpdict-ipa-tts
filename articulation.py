@@ -2,6 +2,7 @@ import numpy as np
 
 from certain import VOWELS
 from clarity import bounds
+from kf_ipa_synth.phonetics import KF26_INDEX
 
 IMPLOSIVES = "ɓɗᶑʄɠʛ"
 CLICKS = {
@@ -179,14 +180,29 @@ def detail(samples, events, spans):
             y *= 1 + window * (gain - 1)
 
 
-def close_oral_i(tract, events, opening):
+def relax_i(tract, start, end, pitches, gate):
+    frames = np.arange(start, end)
+    weight = np.interp(pitches[start:end], [140, 176, 222, 250], [0.42, 0.64, 1.0, 1.06])
+    if start:
+        weight *= np.minimum(1, (frames - start + 1) / 2.6)
+    if end < len(tract):
+        weight *= np.minimum(1, (end - frames) / 2.6)
+    weight *= gate[start:end]
+    for key, amount in (("TTY", 0.055), ("TBY", 0.065), ("TCY", 0.018), ("XB", 0.065), ("CA", 0.035)):
+        column = tract[start:end, KF26_INDEX[key]]
+        np.maximum(-1, column - amount * weight, out=column)
+
+
+def close_oral_i(tract, events, opening, pitches=None, gate=None):
     def nasal(event):
         return event.ipa.startswith(tuple("mnŋɲɳɱɴȵ")) or "̃" in event.ipa + event.raw_label
 
     for index, event in enumerate(events):
-        if event.ipa != 'i' or event.raw_label:
+        if event.ipa != "i" or event.raw_label not in ("", "plain_i"):
             continue
-        start, end = round(event.start_sec * 50), round(event.end_sec * 50)
+        start, end = bounds(event)
+        if event.raw_label == "plain_i" and pitches is not None and gate is not None:
+            relax_i(tract, start, end, pitches, gate)
         onset = index > 0 and nasal(events[index - 1])
         coda = index + 1 < len(events) and nasal(events[index + 1])
         for frame in range(start, end):

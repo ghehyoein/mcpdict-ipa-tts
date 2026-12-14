@@ -221,7 +221,7 @@ class Reader:
         retraction(tract, events, spans)
         tip_motion(tract, events, self.bank)
         motion(tract, events, self.bank)
-        close_oral_i(tract, events, KF26_INDEX["VO"])
+        close_oral_i(tract, events, KF26_INDEX["VO"], pitches, gate)
         rng = np.random.default_rng(20261122)
         samples = self.vox.run(
             None,

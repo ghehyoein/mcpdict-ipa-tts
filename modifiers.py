@@ -125,6 +125,7 @@ def register(reader):
     add("ŋ̩̊", "ŋ̥", syllabic=True)
     add("ŋ̇", "ŋ", syllabic=True)
     add("ʀ̥", "ʀ̥")
+    add("ʔʷˤ", "ʔʷˤ")
     for ph in "kpts":
         add(ph + "͈", ph, adjustment="͈", length=1.35)
     for ph in "mn":
