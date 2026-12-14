@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 from scipy.signal import find_peaks
@@ -25,6 +26,28 @@ def events(s):
 
 def brightness(x):
     return np.mean(np.diff(x) ** 2) / np.mean(x**2)
+
+
+def glottal_pair(ipa):
+    with patch("render.ease_glottal_onsets", return_value=[]):
+        before = reader.synth(ipa)
+    after = reader.synth(ipa)
+    assert after.shape == before.shape, ipa
+    return before, after
+
+
+for s in ("ʔa55", "ʔi55", "ʔe53", "ʔˤan", "ʔ̙ej", "ʔoʔ5"):
+    before, after = glottal_pair(s)
+    assert 0 < after[:640].std() < 0.7 * before[:640].std(), s
+    assert after[640:960].std() < 0.8 * before[640:960].std(), s
+    assert abs(20 * np.log10(after[1440:2400].std() / before[1440:2400].std())) < 1, s
+for s in ("aʔ5", "aʔa", "aʔ i", "ʔ a", "ʔA", "a405", "i55", "ɕi55"):
+    assert np.array_equal(*glottal_pair(s)), s
+before, after = glottal_pair("ʔsro")
+assert after[:640].std() < before[:640].std()
+assert np.array_equal(after[640:], before[640:])
+before, after = glottal_pair("a ʔa")
+assert after[3840:4160].std() < before[3840:4160].std()
 
 
 for s in ("iᶽ", "iᶨ", "uᵝ", "uᶹ", "yᶽ", "yᶨ"):

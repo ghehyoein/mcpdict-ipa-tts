@@ -13,9 +13,11 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from approximation import bare_ipa
 from articulation import (
+    balance_glottal_onsets,
     balance_palatal_onset,
     close_oral_i,
     detail,
+    ease_glottal_onsets,
     ease_high_i,
     isolated_i_pose,
     motion,
@@ -288,6 +290,7 @@ class Reader:
         tip_motion(tract, events, self.bank)
         motion(tract, events, self.bank)
         close_oral_i(tract, events, KF26_INDEX["VO"], guide, gate)
+        glottal = ease_glottal_onsets(tract, events, spans, gate)
         rng = np.random.default_rng(20261122)
         envelope = rng.standard_normal((1, 2, frames * 2)).astype("f4")
         excitation = rng.standard_normal((1, 1, frames * 320)).astype("f4")
@@ -318,6 +321,7 @@ class Reader:
                 np.interp(np.linspace(0, 1, length), np.linspace(0, 1, len(curve)), curve) / 20
             )
         finish(samples, spans)
+        balance_glottal_onsets(samples, glottal)
         taper_isolated_i(samples, high_isolated_i, reference)
         for center, radius in interruptions:
             creak_envelope(samples, center, radius)

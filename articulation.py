@@ -219,6 +219,39 @@ def smooth_isolated_i(samples, events, pitches, gate):
         y += weight * (0.25 * aligned - 0.80 * upper)
 
 
+def ease_glottal_onsets(tract, events, spans, gate):
+    starts = {a: b for a, b, _, _ in spans}
+    regions = []
+    for stop, following in zip(events, events[1:]):
+        if not stop.is_closure or not stop.ipa.startswith("ʔ") or following.is_sil:
+            continue
+        a, b = bounds(stop)
+        if a not in starts or b >= starts[a]:
+            continue
+        release = 0
+        if gate[b]:
+            voice = tract[a:b, 18:24]
+            opening = np.linspace(0.24, 0.50, b - a)
+            voice += opening[:, None] * (tract[b, 18:24] - voice)
+            pressure = tract[a:b, KF26_INDEX["PR"]]
+            np.maximum(-1, pressure - 0.18, out=pressure)
+            release = min(560, 320 * (bounds(following)[1] - b))
+        regions.append((320 * a, 320 * b, release))
+    return regions
+
+
+def balance_glottal_onsets(samples, regions):
+    for start, boundary, release in regions:
+        y = samples[start : boundary + release]
+        width = boundary - start
+        t = np.arange(len(y))
+        u = np.clip((t - width + 160) / (160 + release), 0, 1)
+        weight = np.cos(u * np.pi / 2) ** 2
+        if start:
+            weight *= np.sin(np.minimum(1, t / (width * 0.55)) * np.pi / 2) ** 2
+        y *= 1 - (0.39 if start else 0.91) * weight
+
+
 def palatal_onset(tract, start, boundary):
     strength = np.r_[np.linspace(0.78, 1.14, boundary - start), 1.46, 1.05, 0.35]
     for name, delta in (
