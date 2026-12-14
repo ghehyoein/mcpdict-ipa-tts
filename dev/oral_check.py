@@ -7,11 +7,47 @@ from unittest.mock import patch
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from articulation import close_oral_i
+from articulation import close_oral_i, isolated_i_pose
+from kf_ipa_synth.phonetics import KF26_INDEX
 from render import Reader
 
 
 class OralVowelTest(unittest.TestCase):
+    def test_isolated_i(self):
+        reader = Reader()
+        original = reader.bank.raw_lookup_kf26("i")
+        lower = reader.bank.raw_lookup_kf26("ɪ")
+        target = isolated_i_pose(reader.bank)
+        for name in ("TCY", "TCX", "JA"):
+            j = KF26_INDEX[name]
+            self.assertLess(lower[j], target[j])
+            self.assertLess(target[j], original[j])
+        self.assertEqual(target[KF26_INDEX["VO"]], original[KF26_INDEX["VO"]])
+
+        def measure(x):
+            middle = x[640:-640]
+            power = abs(np.fft.rfft(middle * np.hanning(len(middle)), 16000)) ** 2
+            pitch = 100 + np.argmax(power[100:300])
+            return pitch, power[4400:].sum() / power.sum()
+
+        for ipa in ("i", "i11", "i55", "i66"):
+            with patch("render.isolated_i_pose", return_value=original), patch("render.soften_isolated_i"):
+                before = reader.synth(ipa)
+            after = reader.synth(ipa)
+            self.assertEqual(before.size, after.size)
+            f0, hiss = measure(before)
+            pitch, high = measure(after)
+            self.assertLessEqual(abs(f0 - pitch), 2, ipa)
+            self.assertLess(high, 0.8 * hiss, ipa)
+
+    def test_isolated_i_scope(self):
+        reader = Reader()
+        with patch("render.isolated_i_pose", wraps=isolated_i_pose) as pose:
+            reader.synth("ɪ ĩ iᶻ iⁿ iː ni in iŋ ai ia")
+            pose.assert_not_called()
+            reader.synth("i55 ni i")
+            self.assertEqual(pose.call_count, 2)
+
     def test_plain_i_spectrum_and_pitch(self):
         reader = Reader()
 

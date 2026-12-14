@@ -180,6 +180,24 @@ def detail(samples, events, spans):
             y *= 1 + window * (gain - 1)
 
 
+def isolated_i_pose(bank):
+    pose = bank.raw_lookup_kf26("i").copy()
+    lower = bank.raw_lookup_kf26("ɪ")
+    for name in ("HX", "HY", "JX", "JA", "TCX", "TCY", "TTX", "TTY", "TBX", "TBY"):
+        j = KF26_INDEX[name]
+        pose[j] += 0.60 * (lower[j] - pose[j])
+    return pose
+
+
+def soften_isolated_i(tract, excitation, events, gate):
+    for event in events:
+        start, end = bounds(event)
+        voiced = gate[start:end]
+        gap = tract[start:end, KF26_INDEX["CA"]]
+        np.maximum(-1, gap - 0.035 * voiced, out=gap)
+        excitation[..., start * 320 : end * 320] *= np.repeat(1 - 0.76 * voiced, 320)
+
+
 def relax_i(tract, start, end, pitches, gate):
     frames = np.arange(start, end)
     weight = np.interp(pitches[start:end], [140, 176, 222, 250], [0.42, 0.64, 1.0, 1.06])

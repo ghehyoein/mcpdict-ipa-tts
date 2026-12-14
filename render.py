@@ -12,7 +12,7 @@ import onnxruntime as ort
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from approximation import bare_ipa
-from articulation import close_oral_i, detail, motion
+from articulation import close_oral_i, detail, isolated_i_pose, motion, soften_isolated_i
 from certain import prepare
 from clarity import (
     contacts,
@@ -166,6 +166,7 @@ class Reader:
             envelopes.append((len(pitches) * 320, n * 320))
 
         spans = []
+        isolated_i = set()
         interruptions = []
         tokens = text.split()
         for pos, syll in enumerate(tokens):
@@ -173,6 +174,8 @@ class Reader:
             phones, lengths = self.segments(m[1])
             start = len(pitches)
             attack, tail = schedule(self, phones, lengths, add, add_nasal, len(tokens) > 1)
+            if len(phones) == 1 and events[-1].raw_label == "plain_i":
+                isolated_i.add(events[-1])
             n = len(pitches) - start
             pitches[start:] = shape(n, hz, m[2], attack, tail, pos, len(tokens))
             spans.append((start, start + n, attack, tail))
@@ -185,6 +188,8 @@ class Reader:
             return np.zeros(frames * 320, dtype=np.float32)
 
         def lookup(ev):
+            if ev in isolated_i:
+                return isolated_i_pose(self.bank)
             offset = self.history.get(ev.ipa, {}).get("offset")
             if offset:
                 base, marked, plain = map(self.bank.raw_lookup_kf26, offset)
@@ -223,13 +228,16 @@ class Reader:
         motion(tract, events, self.bank)
         close_oral_i(tract, events, KF26_INDEX["VO"], pitches, gate)
         rng = np.random.default_rng(20261122)
+        envelope = rng.standard_normal((1, 2, frames * 2)).astype("f4")
+        excitation = rng.standard_normal((1, 1, frames * 320)).astype("f4")
+        soften_isolated_i(tract, excitation, isolated_i, gate)
         samples = self.vox.run(
             None,
             {
                 "m27_norm": kf26_and_f0_to_m27(tract, f0)[None],
                 "spk_seq": np.broadcast_to(self.speaker, (1, frames, 512)).copy(),
-                "env_rand": rng.standard_normal((1, 2, frames * 2)).astype("f4"),
-                "n_wb": rng.standard_normal((1, 1, frames * 320)).astype("f4"),
+                "env_rand": envelope,
+                "n_wb": excitation,
             },
         )[0].ravel()
         periodic_smooth(samples, pitches, gate)
