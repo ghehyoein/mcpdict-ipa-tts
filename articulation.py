@@ -201,7 +201,7 @@ def soften_isolated_i(tract, excitation, events, gate, pitches, reference):
         ):
             col = tract[start:end, KF26_INDEX[name]]
             np.clip(col + voiced * delta, -1, 1, out=col)
-        attenuation = 0.91 - 0.11 * reference[start:end]
+        attenuation = 0.91 - 0.04 * reference[start:end]
         excitation[..., start * 320 : end * 320] *= np.repeat(1 - attenuation * voiced, 320)
 
 

@@ -55,6 +55,9 @@ class OralVowelTest(unittest.TestCase):
             power = spectrum(x)
             pitch = 120 + np.argmax(power[120:300])
             self.assertLessEqual(abs(pitch - target), 2, ipa)
+            upper = abs(np.fft.rfft(x * np.hanning(len(x)), 16000)[2250:3550]) ** 2
+            peak = np.convolve(upper, np.ones(41), mode="valid").max()
+            self.assertLess(peak, 0.26 * upper.sum(), ipa)
             for band, limit in ((slice(2400, 3400), 3), (slice(4400, None), 5)):
                 ratio = power[band].sum() / neutral[band].sum()
                 self.assertLess(abs(10 * np.log10(ratio)), limit, ipa)
@@ -70,6 +73,12 @@ class OralVowelTest(unittest.TestCase):
             x = reader.synth(ipa)
             change = pitch(x[-1200:]) - pitch(x[:1200])
             self.assertGreater(direction * change, 20, ipa)
+        for level, falling in (("i44", "i43"), ("i55", "i54"), ("i66", "i65")):
+            x = reader.synth(level)
+            body = pitch(x[1600:2240])
+            self.assertGreater(body - pitch(reader.synth(falling)[1600:2240]), 6, level)
+            self.assertTrue(8 < body - pitch(x[-640:]) < 23, level)
+            self.assertLess(x[-640:].std(), 0.26 * x[640:1280].std(), level)
         np.testing.assert_array_equal(reader.synth("i22/55", sandhi=True), reader.synth("i55"))
         np.testing.assert_array_equal(reader.synth("i22/55"), reader.synth("i22"))
         x = reader.synth("i405")

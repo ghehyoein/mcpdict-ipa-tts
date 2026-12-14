@@ -68,6 +68,17 @@ def silence():
     return np.zeros(GAP_FRAMES * 320, dtype=np.float32)
 
 
+def isolated_i_offset(target, neutral):
+    offset = 12 * np.log2(neutral / BASE_HZ) - 0.28
+    if 12 * np.log2(target.max() / target.min()) > 1:
+        return 0.2 * offset
+    u = np.linspace(0, 1, len(target))
+    lift = 0.09 + 0.34 * np.sin(np.pi * u) ** 4
+    steady = np.clip(offset, -0.16, lift)
+    release = np.maximum(0, (u - 0.83) / 0.17) ** 1.75
+    return steady + release * (offset - steady)
+
+
 def isolated_i_reference(pitches, spans, gate):
     guide = np.asarray(pitches, dtype=float).copy()
     weight = np.zeros_like(gate)
@@ -78,9 +89,24 @@ def isolated_i_reference(pitches, spans, gate):
             continue
         neutral = shape(end - start, BASE_HZ, None, 0, 0, 0, 1)
         strength = mix * mix * (3 - 2 * mix) * gate[start:end]
+        offset = isolated_i_offset(target, neutral)
+        pitches[start:end] = np.clip(target * 2 ** (strength * offset / 12), 60, 500)
         target[:] = (1 - strength) * target + strength * neutral
         weight[start:end] = strength
     return guide, weight
+
+
+def taper_isolated_i(samples, spans, reference):
+    for a, b in spans:
+        y = samples[a * 320 : b * 320]
+        u = np.linspace(0, 1, len(y))
+        gain = np.interp(u, [0, 0.10, 0.31, 0.5, 0.7, 0.9, 1], [0.9, 1, 1, 0.94, 0.8, 0.73, 0.72])
+        mix = np.interp(u, np.linspace(0, 1, b - a), reference[a:b])
+        if a:
+            mix *= np.minimum(1, u * 10)
+        if b < len(reference):
+            mix *= np.minimum(1, (1 - u) * 10)
+        y *= 1 + mix * (gain - 1)
 
 
 class Reader:
@@ -292,6 +318,7 @@ class Reader:
                 np.interp(np.linspace(0, 1, length), np.linspace(0, 1, len(curve)), curve) / 20
             )
         finish(samples, spans)
+        taper_isolated_i(samples, high_isolated_i, reference)
         for center, radius in interruptions:
             creak_envelope(samples, center, radius)
         for ev in events:
