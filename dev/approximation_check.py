@@ -108,7 +108,7 @@ for name, raw in [
 ]:
     (item,) = readings(name, raw, tones)
     assert item.ipa == raw and np.array_equal(item.audio(r), r.synth(raw))
-for name, raw in [("白－沙上古", "［ɢ［（r）ə［r］"), ("禹州", ","), ("大安", "̃"), ("青島", "?")]:
+for name, raw in [("白－沙上古", "［ɢ［（r）ə［t］"), ("禹州", ","), ("大安", "̃"), ("青島", "?")]:
     (item,) = readings(name, raw, tones)
     assert item.silent and not item.audio(r).any()
 kinds = list(readings("東莞東坑", "t/tsai/i1", tones))

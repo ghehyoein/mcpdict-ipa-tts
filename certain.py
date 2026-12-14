@@ -34,6 +34,9 @@ def project(raw, *, bs=False):
                 raise ValueError("未识别的表内说明")
             notes.append("不读注释")
             text = main
+        if text == "［ɢ［（r）ə［r］":
+            text = "［ɢ］（r）ə［r］"
+            notes.append("夤按成对方括号释读")
         stack = []
         for c in text:
             if c in OPEN:

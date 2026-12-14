@@ -13,6 +13,7 @@ def run(table, ipa, preferred=""):
 
 
 for raw, expected in (
+    ("［ɢ［（r）ə［r］", "ɢər"),
     ("ni［ŋ］", "niŋ"),
     ("ni[ŋ]", "niŋ"),
     ("［k］uʔ", "kuʔ"),
