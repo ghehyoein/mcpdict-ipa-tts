@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 from approximation import bare_ipa
 from articulation import (
     balance_glottal_onsets,
+    balance_isolated_i,
     balance_palatal_onset,
     close_oral_i,
     detail,
@@ -71,14 +72,13 @@ def silence():
 
 
 def isolated_i_offset(target, neutral):
-    offset = 12 * np.log2(neutral / BASE_HZ) - 0.28
     if 12 * np.log2(target.max() / target.min()) > 1:
-        return 0.2 * offset
-    u = np.linspace(0, 1, len(target))
-    lift = 0.09 + 0.34 * np.sin(np.pi * u) ** 4
-    steady = np.clip(offset, -0.16, lift)
-    release = np.maximum(0, (u - 0.83) / 0.17) ** 1.75
-    return steady + release * (offset - steady)
+        return 0.2 * (12 * np.log2(neutral / BASE_HZ) - 0.28)
+    return np.interp(
+        np.linspace(0, 1, len(target)),
+        [0, 0.10, 0.20, 0.32, 0.43, 0.55, 0.70, 0.81, 0.92, 1],
+        [-1.75, -0.68, -0.10, 0.18, 0.25, 0.04, -0.11, -0.12, -0.56, -2.18],
+    )
 
 
 def isolated_i_reference(pitches, spans, gate):
@@ -98,17 +98,21 @@ def isolated_i_reference(pitches, spans, gate):
     return guide, weight
 
 
-def taper_isolated_i(samples, spans, reference):
-    for a, b in spans:
+def taper_isolated_i(samples, high, neutral, reference, pitches):
+    for a, b in high + neutral:
         y = samples[a * 320 : b * 320]
         u = np.linspace(0, 1, len(y))
-        gain = np.interp(u, [0, 0.10, 0.31, 0.5, 0.7, 0.9, 1], [0.9, 1, 1, 0.94, 0.8, 0.73, 0.72])
-        mix = np.interp(u, np.linspace(0, 1, b - a), reference[a:b])
+        untoned = (a, b) in neutral
+        mix = np.ones_like(u) if untoned else np.interp(u, np.linspace(0, 1, b - a), reference[a:b])
         if a:
             mix *= np.minimum(1, u * 10)
         if b < len(reference):
             mix *= np.minimum(1, (1 - u) * 10)
-        y *= 1 + mix * (gain - 1)
+        if not untoned:
+            gain = np.interp(u, [0, 0.10, 0.31, 0.5, 0.7, 0.9, 1], [0.9, 1, 1, 0.94, 0.8, 0.73, 0.72])
+            y *= 1 + mix * (gain - 1)
+        if untoned or reference[a:b].all():
+            y += mix * (balance_isolated_i(y, pitches[a:b]) - y)
 
 
 class Reader:
@@ -222,6 +226,7 @@ class Reader:
         spans = []
         isolated_i = set()
         high_isolated_i = []
+        neutral_i = []
         palatal_i = []
         interruptions = []
         tokens = text.split()
@@ -230,14 +235,22 @@ class Reader:
             phones, lengths = self.segments(m[1])
             start = len(pitches)
             attack, tail = schedule(self, phones, lengths, add, add_nasal, len(tokens) > 1)
+            n = len(pitches) - start
+            contour = shape(n, hz, m[2], attack, tail, pos, len(tokens))
             if len(phones) == 1 and events[-1].raw_label == "plain_i":
                 isolated_i.add(events[-1])
-                if m[2] and any(d in "456" for d in m[2]):
+                if not m[2]:
+                    neutral_i.append((start, len(pitches)))
+                    offset = np.interp(
+                        np.linspace(0, 1, n), [0, 0.12, 0.30, 0.55, 0.75, 1],
+                        [-1.68, -0.82, -0.27, 0.31, 0.45, 0.22],
+                    )
+                    contour = np.clip(contour * 2 ** (offset / 12), 60, 500)
+                elif any(d in "456" for d in m[2]):
                     high_isolated_i.append((start, len(pitches)))
             if phones == ["ɕ", "i"] and not lengths:
                 palatal_i.append((start, start + attack))
-            n = len(pitches) - start
-            pitches[start:] = shape(n, hz, m[2], attack, tail, pos, len(tokens))
+            pitches[start:] = contour
             spans.append((start, start + n, attack, tail))
             interruptions.extend(creak_windows(m[2], start + attack, start + n - tail))
         frames = len(pitches)
@@ -322,7 +335,7 @@ class Reader:
             )
         finish(samples, spans)
         balance_glottal_onsets(samples, glottal)
-        taper_isolated_i(samples, high_isolated_i, reference)
+        taper_isolated_i(samples, high_isolated_i, neutral_i, reference, pitches)
         for center, radius in interruptions:
             creak_envelope(samples, center, radius)
         for ev in events:

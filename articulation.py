@@ -219,6 +219,47 @@ def smooth_isolated_i(samples, events, pitches, gate):
         y += weight * (0.25 * aligned - 0.80 * upper)
 
 
+def balance_isolated_i(y, pitches):
+    u = np.linspace(0, 1, len(y))
+    centers = 320 * np.arange(len(pitches)) + 159.5
+    phase = 2 * np.pi * np.cumsum(np.interp(np.arange(len(y)), centers, pitches)) / 16000
+    radius = round(4.1 * 8000 / np.mean(pitches))
+    window = np.hanning(2 * radius + 1) / radius
+
+    def harmonic(order):
+        carrier = np.exp(1j * order * phase)
+        return 2 * carrier * np.convolve(y * carrier.conj(), window, "same")
+
+    h1, h2, h3, h4 = map(harmonic, (1, 2, 3, 4))
+    f0 = np.interp(u, np.linspace(0, 1, len(pitches)), pitches)
+    ratio = np.interp(f0, [135, 170, 200, 220, 245, 300], [0.52, 0.455, 0.35, 0.26, 0.196, 0.145])
+    ratio *= np.interp(u, [0, 0.33, 0.60, 0.9, 1], [0.83, 0.90, 1.04, 1.14, 1.18])
+    gain = np.clip(ratio * abs(h1) / (abs(h2) + 0.0004), 0.9, 2.5)
+    body = np.interp(u, [0, 0.13, 0.42, 0.60, 0.84, 1], [0, 0.46, 0.78, 0.86, 0.9, 0])
+    x = y + 0.86 * body * ((gain - 1) * h2 - 0.36 * h3 - 0.38 * h4).real
+
+    def lowpass(hz):
+        kernel = np.sinc(hz * np.arange(-54, 55) / 8000) * np.hanning(109)
+        return kernel / kernel.sum()
+
+    def band(lo, hi, cycles):
+        part = np.convolve(x, lowpass(hi) - lowpass(lo), "same")
+        aligned = part.copy()
+        for k in range(1, cycles + 1):
+            aligned += np.interp(phase - 2 * np.pi * k, phase, part)
+            aligned += np.interp(phase + 2 * np.pi * k, phase, part)
+        return aligned / (2 * cycles + 1)
+
+    strength = np.interp(u, [0, 0.10, 0.25, 0.63, 0.84, 1], [0, 0.33, 0.8, 1, 0.62, 0])
+    resonance = 2.6 * band(3330, 4220, 2) + 0.09 * band(2190, 3520, 1) - 0.24 * band(850, 1800, 0)
+    x += 0.68 * strength * resonance
+    envelope = np.interp(
+        u, [0, 0.11, 0.2, 0.34, 0.47, 0.61, 0.75, 0.85, 0.93, 1],
+        [0.53, 0.68, 0.72, 0.88, 1.10, 1.37, 1.39, 0.92, 0.57, 0.46],
+    )
+    return x * (1 + 0.82 * (envelope - 1))
+
+
 def ease_glottal_onsets(tract, events, spans, gate):
     starts = {a: b for a, b, _, _ in spans}
     regions = []

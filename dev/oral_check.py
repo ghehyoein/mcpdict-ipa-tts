@@ -62,6 +62,27 @@ class OralVowelTest(unittest.TestCase):
                 ratio = power[band].sum() / neutral[band].sum()
                 self.assertLess(abs(10 * np.log10(ratio)), limit, ipa)
 
+    def test_isolated_i_sustain(self):
+        reader = Reader()
+        for ipa in ("i", "i44", "i55", "i66"):
+            x = reader.synth(ipa)
+            envelope = np.convolve(x * x, np.hanning(641), "same")
+            self.assertTrue(0.30 < envelope.argmax() / len(x) < 0.60, ipa)
+            self.assertTrue(0.75 < x[1920:2560].std() / x[640:1280].std() < 1.2, ipa)
+            core = x[960:-960]
+            power = abs(np.fft.rfft(core * np.hanning(len(core)), 16000)) ** 2
+            second = 2 * (100 + np.argmax(power[100:300]))
+            ratio = power[second - 65 : second + 65].sum() / power.sum()
+            self.assertTrue(0.02 < ratio < 0.20, ipa)
+
+    def test_isolated_i_balance_scope(self):
+        reader = Reader()
+        with patch("render.balance_isolated_i", side_effect=lambda y, pitches: y) as balance:
+            reader.synth("i11 i22 i33 i405 ɕi55 ʔi55 ĩ55 iᶻ55 iⁿ55 iː55 ia55 ɪ55")
+            balance.assert_not_called()
+            reader.synth("i i11 i55 i35")
+            self.assertEqual(balance.call_count, 3)
+
     def test_isolated_high_i_contours(self):
         reader = Reader()
 
