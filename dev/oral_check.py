@@ -8,6 +8,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from articulation import close_oral_i, isolated_i_pose
+from kf_ipa_synth.baseline import kf26_and_f0_to_m27
 from kf_ipa_synth.phonetics import KF26_INDEX
 from render import Reader
 
@@ -85,6 +86,21 @@ class OralVowelTest(unittest.TestCase):
             self.assertGreater(power[second - 65:second + 65].sum(), 0.06, ipa)
             limit = 0.016 if ipa in ("i55", "i66") else 0.035
             self.assertTrue(0.008 < power[2350:3350].sum() < limit, ipa)
+
+    def test_high_i_oral_contrast(self):
+        reader = Reader()
+        with patch("render.kf26_and_f0_to_m27", wraps=kf26_and_f0_to_m27) as encode:
+            for tone in ("44", "55", "66"):
+                x = reader.synth("i" + tone)[960:-960]
+                opening = encode.call_args.args[0][:, KF26_INDEX["VO"]]
+                self.assertLessEqual(opening.max(), -0.99, tone)
+                power = abs(np.fft.rfft(x * np.hanning(len(x)), 16000)) ** 2
+                power /= power.sum()
+                self.assertTrue(0.0006 < power[1850:2350].sum() < 0.004, tone)
+                self.assertGreater(power[3000:3600].sum(), 3 * power[2650:2950].sum(), tone)
+                reader.synth("ĩ" + tone)
+                nasal = encode.call_args.args[0][:, KF26_INDEX["VO"]]
+                self.assertGreater(nasal.mean(), -0.75, tone)
 
     def test_checked_i(self):
         reader = Reader()

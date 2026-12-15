@@ -189,7 +189,7 @@ def isolated_i_pose(bank):
     return pose
 
 
-def soften_isolated_i(tract, excitation, events, gate, pitches, reference):
+def soften_isolated_i(tract, excitation, events, gate, pitches, reference, *, high_single=False):
     for event in events:
         start, end = bounds(event)
         voiced = gate[start:end]
@@ -201,6 +201,14 @@ def soften_isolated_i(tract, excitation, events, gate, pitches, reference):
         ):
             col = tract[start:end, KF26_INDEX[name]]
             np.clip(col + voiced * delta, -1, 1, out=col)
+        if high_single:
+            mix = reference[start:end]
+            for name, delta in (
+                ("VO", -0.10), ("VS", 0.18), ("LD", 0.08), ("JA", 0.09),
+                ("TTY", -0.065), ("HY", 0.14),
+            ):
+                col = tract[start:end, KF26_INDEX[name]]
+                np.clip(col + mix * delta, -1, 1, out=col)
         attenuation = 0.91 - 0.04 * reference[start:end]
         excitation[..., start * 320 : end * 320] *= np.repeat(1 - attenuation * voiced, 320)
 
@@ -230,13 +238,19 @@ def balance_isolated_i(y, pitches, *, sustained=False, high=False):
         carrier = np.exp(1j * order * phase)
         return 2 * carrier * np.convolve(y * carrier.conj(), window, "same")
 
-    h1, h2, h3, h4 = map(harmonic, (1, 2, 3, 4))
+    high = sustained and high
+    h1, h2 = harmonic(1), harmonic(2)
     f0 = np.interp(u, np.linspace(0, 1, len(pitches)), pitches)
     ratio = np.interp(f0, [135, 170, 200, 220, 245, 300], [0.54, 0.48, 0.44, 0.395, 0.34, 0.23])
     ratio *= np.interp(u, [0, 0.33, 0.60, 0.9, 1], [0.91, 0.94, 1.04, 1.23, 1.35])
-    gain = np.clip(ratio * abs(h1) / (abs(h2) + 0.0004), 0.66, 3.3)
+    if high:
+        ratio *= 1.12
+    gain = np.clip(ratio * abs(h1) / (abs(h2) + 0.0004), 0.66, 4.2 if high else 3.3)
     body = np.interp(u, [0, 0.13, 0.42, 0.60, 0.84, 1], [0, 0.68, 0.95, 1, 0.94, 0])
-    x = y + 0.96 * body * ((gain - 1) * h2 - 0.42 * h3 - 0.44 * h4).real
+    correction = (gain - 1) * h2
+    if not high:
+        correction = correction - 0.42 * harmonic(3) - 0.44 * harmonic(4)
+    x = y + 0.96 * body * correction.real
 
     def lowpass(hz):
         kernel = np.sinc(hz * np.arange(-54, 55) / 8000) * np.hanning(109)
@@ -260,13 +274,21 @@ def balance_isolated_i(y, pitches, *, sustained=False, high=False):
             focus *= 1 - weight * np.interp(
                 u, [0, 0.18, 0.39, 0.62, 0.8, 1], [0.07, 0.30, 0.26, 0.16, 0.05, 0.03]
             )
-        x += strength * (
-            resonance(850, 1850, 0.010, 1.0) + resonance(1850, 2350, 0.017, 1.0)
-            + resonance(2350, 2700, 0.048 * focus, 3.3)
-            + resonance(2700, 2900, 0.046 * focus, 3.5)
-            + resonance(2900, 3320, 0.088 * focus, 4.2)
-            + resonance(3320, 3930, 0.096 * focus, 9)
-        )
+            x += strength * (
+                resonance(850, 1830, 0.019, 1.3) + resonance(1830, 2240, 0.043, 3.8)
+                + resonance(2240, 2660, 0.034 * focus, 3.3)
+                + resonance(2660, 2950, 0.025 * focus, 3.5)
+                + resonance(2950, 3340, 0.102 * focus, 5.6)
+                + resonance(3340, 3950, 0.132 * focus, 10)
+            )
+        else:
+            x += strength * (
+                resonance(850, 1850, 0.010, 1.0) + resonance(1850, 2350, 0.017, 1.0)
+                + resonance(2350, 2700, 0.048 * focus, 3.3)
+                + resonance(2700, 2900, 0.046 * focus, 3.5)
+                + resonance(2900, 3320, 0.088 * focus, 4.2)
+                + resonance(3320, 3930, 0.096 * focus, 9)
+            )
     else:
         x += strength * (
             resonance(850, 1850, 0.010, 1.0) + resonance(1850, 2350, 0.024, 1.15)
@@ -278,7 +300,7 @@ def balance_isolated_i(y, pitches, *, sustained=False, high=False):
         [0.41, 0.62, 0.71, 0.90, 1.12, 1.38, 1.45, 0.89, 0.51, 0.42],
     )
     x *= 1 + 0.82 * (envelope - 1)
-    if sustained and high:
+    if high:
         carrier = h1 * np.exp(-1j * phase)
         kernel = np.hanning(6 * radius + 1)
         mean = np.convolve(carrier, kernel / kernel.sum(), "same")

@@ -378,7 +378,10 @@ class Reader:
         rng = np.random.default_rng(20261122)
         envelope = rng.standard_normal((1, 2, frames * 2)).astype("f4")
         excitation = rng.standard_normal((1, 1, frames * 320)).astype("f4")
-        soften_isolated_i(tract, excitation, isolated_i, gate, guide, reference)
+        soften_isolated_i(
+            tract, excitation, isolated_i, gate, guide, reference,
+            high_single=sustained and bool(high_isolated_i),
+        )
         high_i = ease_high_i(tract, events, pitches, gate, reference)
         for start, boundary in palatal_i:
             palatal_onset(tract, start, boundary)
