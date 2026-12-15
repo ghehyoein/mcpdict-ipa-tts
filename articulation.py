@@ -219,7 +219,7 @@ def smooth_isolated_i(samples, events, pitches, gate):
         y += weight * (0.25 * aligned - 0.80 * upper)
 
 
-def balance_isolated_i(y, pitches, *, sustained=False):
+def balance_isolated_i(y, pitches, *, sustained=False, high=False):
     u = np.linspace(0, 1, len(y))
     centers = 320 * np.arange(len(pitches)) + 159.5
     phase = 2 * np.pi * np.cumsum(np.interp(np.arange(len(y)), centers, pitches)) / 16000
@@ -255,6 +255,11 @@ def balance_isolated_i(y, pitches, *, sustained=False):
     strength = np.interp(u, [0, 0.08, 0.22, 0.65, 0.84, 1], [0, 0.68, 0.95, 1, 0.88, 0])
     if sustained:
         focus = np.interp(u, [0, 0.21, 0.52, 0.8, 1], [0.70, 0.90, 1.0, 1.08, 0.72])
+        if high:
+            weight = np.clip((f0 - 171) / 53, 0, 1)
+            focus *= 1 - weight * np.interp(
+                u, [0, 0.18, 0.39, 0.62, 0.8, 1], [0.07, 0.30, 0.26, 0.16, 0.05, 0.03]
+            )
         x += strength * (
             resonance(850, 1850, 0.010, 1.0) + resonance(1850, 2350, 0.017, 1.0)
             + resonance(2350, 2700, 0.048 * focus, 3.3)
@@ -272,7 +277,18 @@ def balance_isolated_i(y, pitches, *, sustained=False):
         u, [0, 0.11, 0.2, 0.34, 0.47, 0.61, 0.75, 0.85, 0.93, 1],
         [0.41, 0.62, 0.71, 0.90, 1.12, 1.38, 1.45, 0.89, 0.51, 0.42],
     )
-    return x * (1 + 0.82 * (envelope - 1))
+    x *= 1 + 0.82 * (envelope - 1)
+    if sustained and high:
+        carrier = h1 * np.exp(-1j * phase)
+        kernel = np.hanning(6 * radius + 1)
+        mean = np.convolve(carrier, kernel / kernel.sum(), "same")
+        drift = np.angle(carrier * mean.conj()) * 16000 / (2 * np.pi * f0)
+        ripple = (abs(carrier) - abs(mean)) / (abs(mean) + 0.0005)
+        weight *= np.interp(u, [0, 0.13, 0.26, 0.52, 0.77, 0.9, 1], [0, 0.6, 1, 0.76, 1, 0.5, 0])
+        t = np.arange(len(x))
+        x = np.interp(t + weight * np.clip(1.8 * drift, -0.95, 0.95), t, x)
+        x *= 1 + weight * np.clip(1.2 * ripple, -0.055, 0.055)
+    return x
 
 
 def ease_glottal_onsets(tract, events, spans, gate):

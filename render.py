@@ -129,11 +129,14 @@ def taper_isolated_i(samples, high, neutral, reference, pitches, sustained):
             gain = np.interp(u, [0, 0.10, 0.31, 0.5, 0.7, 0.9, 1], [0.9, 1, 1, 0.94, 0.8, 0.73, 0.72])
             y *= 1 + mix * (gain - 1)
         if untoned or reference[a:b].all():
-            y += mix * (balance_isolated_i(y, pitches[a:b], sustained=sustained) - y)
+            balanced = balance_isolated_i(
+                y, pitches[a:b], sustained=sustained, high=sustained and not untoned
+            )
+            y += mix * (balanced - y)
             if sustained:
                 levels = (
                     [0.83, 0.90, 1, 1.05, 1.03, 1, 0.91, 0.80, 0.83, 0.90] if untoned else
-                    [0.63, 0.68, 0.81, 0.90, 1.06, 1.21, 1.33, 1.32, 1.14, 0.88]
+                    [0.50, 0.59, 0.78, 0.92, 1.12, 1.20, 1.23, 1.12, 1.01, 0.82]
                 )
                 y *= np.interp(u, [0, 0.11, 0.22, 0.33, 0.45, 0.59, 0.70, 0.82, 0.92, 1], levels)
 

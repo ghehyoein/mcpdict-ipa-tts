@@ -83,7 +83,8 @@ class OralVowelTest(unittest.TestCase):
             power /= power.sum()
             second = 2 * (100 + np.argmax(power[100:300]))
             self.assertGreater(power[second - 65:second + 65].sum(), 0.06, ipa)
-            self.assertTrue(0.008 < power[2350:3350].sum() < 0.035, ipa)
+            limit = 0.016 if ipa in ("i55", "i66") else 0.035
+            self.assertTrue(0.008 < power[2350:3350].sum() < limit, ipa)
 
     def test_checked_i(self):
         reader = Reader()
@@ -120,6 +121,10 @@ class OralVowelTest(unittest.TestCase):
             balance.assert_not_called()
             reader.synth("i i11 i55 i35")
             self.assertEqual(balance.call_count, 3)
+            self.assertEqual([c.kwargs["high"] for c in balance.call_args_list], [False, True, True])
+            balance.reset_mock()
+            reader.synth("iʔ55 niʔ55 ɕiʔ55")
+            self.assertEqual([c.kwargs["high"] for c in balance.call_args_list], [False] * 3)
 
     def test_isolated_high_i_contours(self):
         reader = Reader()
