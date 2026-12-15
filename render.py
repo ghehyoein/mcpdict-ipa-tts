@@ -23,6 +23,7 @@ from articulation import (
     ease_high_i,
     isolated_i_pose,
     motion,
+    onset_detail,
     palatal_onset,
     reduce_i_hiss,
     smooth_isolated_i,
@@ -425,6 +426,7 @@ class Reader:
         contacts(samples, events)
         ease_h(samples, events)
         detail(samples, events, spans)
+        onset_detail(samples, events, spans, pitches)
         for offset, length in envelopes:
             curve = self.cfg["nasal_db"]
             samples[offset : offset + length] *= 10 ** (

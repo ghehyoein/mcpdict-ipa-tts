@@ -32,7 +32,12 @@ def motion(tract, events, bank):
         p = ev.ipa[0]
         label, _, fric = ev.raw_label.partition(":")
         u = (np.arange(b - a) + 0.5) / (b - a)
-        if p == "ʀ":
+        if ev.ipa in ("ʙ", "ʙ̥"):
+            shut = bank.raw_lookup_kf26("b", True)[4:6]
+            open_lips = bank.raw_lookup_kf26("β")[4:6]
+            target = np.where((np.arange(b - a) % 2)[:, None], open_lips, shut)
+            t[:, 4:6] += 0.53 * (target - t[:, 4:6])
+        elif p == "ʀ":
             shut = bank.raw_lookup_kf26("ɢ", True)
             opened = bank.raw_lookup_kf26("ʁ")
             for j, row in enumerate(t):
@@ -100,6 +105,140 @@ def noise(n, centre, width, rng):
     weight *= np.minimum(1, frequencies / 800)
     shaped = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * weight, n=n)
     return shaped / (shaped.std() + 1e-8)
+
+
+def voice_lead(samples, pitches, start, boundary, end):
+    stop = min(boundary + 4, end)
+    time = np.arange((stop - start) * 320)
+    freq = np.interp(time, np.arange(stop - start) * 320 + 160, pitches[start:stop])
+    phase = np.cumsum(freq) * (2 * np.pi / 16000)
+    cut = (boundary - start) * 320
+    anchor = samples[boundary * 320 : stop * 320] * np.hanning(len(phase) - cut)
+    pulse = np.zeros(cut)
+    for h in range(1, 6):
+        harmonic = np.sum(anchor * np.exp(-1j * h * phase[cut:]))
+        pulse += np.sqrt(abs(harmonic)) / h * np.cos(h * phase[:cut] + np.angle(harmonic))
+    return pulse / (pulse.std() + 1e-8)
+
+
+def lip_contacts(y, ref, window, voiced, pulse, rng):
+    n = len(y)
+    beats = max(2, round(n / 480))
+    centres = np.array([0.23, 0.74]) if beats == 2 else (np.arange(beats) + 0.5) / beats
+    env = np.sqrt(np.convolve(y * y, np.hanning(241) / 120, "same") + 1e-10)
+    gain = np.clip(0.54 * ref / env, 0.68, 4)
+    y *= 1 + window * (gain - 1)
+    position = np.arange(n)
+    if voiced:
+        opening = np.minimum(1, position / 64) * np.exp(-((position - 100) / 145) ** 2)
+        y += opening * ref * np.clip(0.42 - env / ref, 0, 0.36) * pulse
+    low = np.convolve(y, np.hanning(33) / 16, "same")
+    air = noise(n, 950, 680, rng)
+    for j, centre in enumerate(centres * n):
+        distance = position - centre
+        width = min(171 - 12 * (j % 2), 0.39 * n / beats)
+        shut = np.minimum(1, 1.22 * np.cos(np.clip(distance / width, -1, 1) * np.pi / 2) ** 2)
+        y += shut * ((0.2 if voiced else 0) * low - 0.96 * y)
+        y += window * ref * 0.085 * air * np.exp(-((distance - 0.8 * width) / 55) ** 2)
+
+
+ONSET_NOISE = {
+    "ɸ": (2450, 1820, 0.14),
+    "ɬ": (3150, 1350, 0.21),
+    "θ": (4800, 2000, 0.085),
+    "ç": (3900, 1250, 0.1),
+    "χ": (3350, 1240, 0.105),
+}
+
+
+def onset_detail(samples, events, spans, pitches):
+    rng = np.random.default_rng(5701)
+    index = 0
+    for start, end, attack, tail in spans:
+        boundary = start + attack
+        while index < len(events) and bounds(events[index])[0] < start:
+            index += 1
+        first = index
+        while index < len(events) and bounds(events[index])[0] < boundary:
+            index += 1
+        onset = events[first:index]
+        if not onset or index == len(events) or boundary >= end - tail or events[index].is_sil:
+            continue
+        phones = [e.ipa for e in onset]
+        prefix = len(onset) > 1 and phones[0] in ("h", "ɦ") and phones[1] in (
+            "ɾ", "β", "v", "z", "ʐ", "ʑ", "ɕ", "ʂ", "ɦ", "ʙ"
+        ) and not onset[0].raw_label
+        breath = next((j for j, e in enumerate(onset) if j and (
+            (e.is_aspiration and e.is_voiced)
+            or (e.ipa == "ɦ" and phones[j - 1] in ("z", "ʑ", "ʒ", "ɸ", "ʈ", "h"))
+            or (e.is_aspiration and phones[j - 1] in (
+                "ɾ", "ɾ̥", "ʈ", "b", "d", "d̥", "z̥", "z", "ʑ", "v", "ɸ", "θ"
+            ))
+        )), None)
+        lateral = phones == ["l", "d", "d"]
+        simple = len(onset) == 1 and not onset[0].raw_label and phones[0] in ("ɦ", "ɲ", "ȵ", "ç", "χ")
+        special = any(p in ("ɬ", "ɸ", "θ", "ʙ", "ʙ̥") for p in phones)
+        if not (prefix or breath or lateral or simple or special):
+            continue
+        vowel = samples[boundary * 320 : min(boundary + 6, end - tail) * 320]
+        ref = np.clip(vowel.std(), 0.018, 0.13)
+        lead = voice_lead(samples, pitches, start, boundary, end - tail)
+        for j, e in enumerate(onset):
+            a, b = bounds(e)
+            y = samples[a * 320 : b * 320]
+            pulse = lead[(a - start) * 320 : (b - start) * 320]
+            n = len(y)
+            u = np.linspace(0, 1, n)
+            window = np.sin(np.minimum(1, np.minimum(u, 1 - u) * 6) * np.pi / 2) ** 2
+            level = max(y.std(), 1e-6)
+            p = e.ipa
+            if p in ("ʙ", "ʙ̥"):
+                lip_contacts(y, ref, window, e.is_voiced, pulse, rng)
+            elif simple and p == "ɦ":
+                y += ref * window * (0.16 + 0.28 * u) * pulse
+                y += ref * window * 0.11 * noise(n, 1500, 890, rng)
+            elif simple and p in ("ɲ", "ȵ"):
+                width = 9 if p == "ɲ" else 13
+                kernel = np.hanning(width)
+                release = y - np.convolve(y, kernel / kernel.sum(), "same")
+                y *= 1 - 0.25 * window
+                y += release * window * (0.55 + (1.8 if p == "ɲ" else 0.85) * u ** 2)
+            elif prefix and j == 0:
+                air = noise(n, 1300 if phones[1] in ("β", "v", "ʙ") else 1850, 1080, rng)
+                y *= 1 + window * (np.clip(0.14 * ref / level, 0.6, 2.4) - 1)
+                y += ref * window * (0.085 + 0.11 * u) * air
+                if e.is_voiced:
+                    y += ref * window * (0.12 + 0.13 * u) * pulse
+            elif j == breath:
+                voiced = e.is_voiced
+                gain = np.clip((0.15 if voiced else 0.2) * ref / level, 0.34, 2.3)
+                y *= 1 + window * (gain - 1)
+                y += ref * window * (0.15 - 0.065 * u) * noise(n, 1550, 970, rng)
+                if voiced:
+                    y += ref * window * (0.16 + 0.27 * u) * pulse
+            elif p in ("ɾ", "ɾ̥"):
+                distance = np.abs(2 * u - 1)
+                open_tip = np.clip((distance - 0.2) * 5, 0, 1)
+                if e.is_voiced:
+                    y += ref * window * (0.035 + 0.115 * open_tip) * pulse
+                y += ref * window * open_tip * (0.05 + 0.08 * u) * noise(n, 2050, 1100, rng)
+            elif p in ONSET_NOISE:
+                centre, width, strength = ONSET_NOISE[p]
+                y += ref * window * strength * (0.65 + 0.6 * u) * noise(n, centre, width, rng)
+            elif lateral:
+                if p == "l":
+                    y *= 1 - 0.31 * window
+                elif e.is_closure:
+                    y *= 1 - 0.52 * window
+            elif e.is_voiced and p in ("b", "d", "β", "v", "ʐ", "ʑ", "ʒ", "z"):
+                if e.is_closure:
+                    y += ref * window * 0.18 * pulse
+                else:
+                    y += ref * window * 0.16 * pulse
+                    if p in FRICTION:
+                        centre, width, strength = FRICTION[p]
+                        scale = 0.28 if p == "β" else 0.65
+                        y += ref * window * strength * scale * noise(n, centre, width, rng)
 
 
 def detail(samples, events, spans):

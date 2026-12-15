@@ -79,7 +79,8 @@ assert a.ipa == "ʂit55" and b.ipa == "ȵit55" and a.scheme != b.scheme
 assert [i.ipa for i in readings("鶴山沙坪", "tut,yt7", tones)] == ["tut55", "yt55"]
 assert r.segments("c")[0] == ["c"]
 assert not np.array_equal(r.synth("ca"), r.synth("Ca"))
-for s in ("a?", "A/ka", "[ʔ", "a~i", "x❌a"):
+assert np.array_equal(r.synth("A/ka"), np.concatenate([r.synth("A"), r.synth("ka")]))
+for s in ("a?", "[ʔ", "a~i", "x❌a"):
     try:
         r.synth(s)
     except ValueError:
