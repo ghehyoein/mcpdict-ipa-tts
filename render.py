@@ -115,7 +115,7 @@ def isolated_i_reference(pitches, spans, gate):
     return guide, weight
 
 
-def taper_isolated_i(samples, high, neutral, reference, pitches):
+def taper_isolated_i(samples, high, neutral, reference, pitches, sustained):
     for a, b in high + neutral:
         y = samples[a * 320 : b * 320]
         u = np.linspace(0, 1, len(y))
@@ -129,7 +129,13 @@ def taper_isolated_i(samples, high, neutral, reference, pitches):
             gain = np.interp(u, [0, 0.10, 0.31, 0.5, 0.7, 0.9, 1], [0.9, 1, 1, 0.94, 0.8, 0.73, 0.72])
             y *= 1 + mix * (gain - 1)
         if untoned or reference[a:b].all():
-            y += mix * (balance_isolated_i(y, pitches[a:b]) - y)
+            y += mix * (balance_isolated_i(y, pitches[a:b], sustained=sustained) - y)
+            if sustained:
+                levels = (
+                    [0.83, 0.90, 1, 1.05, 1.03, 1, 0.91, 0.80, 0.83, 0.90] if untoned else
+                    [0.63, 0.68, 0.81, 0.90, 1.06, 1.21, 1.33, 1.32, 1.14, 0.88]
+                )
+                y *= np.interp(u, [0, 0.11, 0.22, 0.33, 0.45, 0.59, 0.70, 0.82, 0.92, 1], levels)
 
 
 class Reader:
@@ -258,12 +264,16 @@ class Reader:
         after_initial = []
         palatal_i = []
         interruptions = []
+        sustained = bool(re.fullmatch(r"i(?:[1-6]*[456][1-6]*)?", text))
         tokens = text.split()
         for pos, syll in enumerate(tokens):
             m = re.fullmatch(r"(.+?)([0-6]+)?", syll)
             phones, lengths = self.segments(m[1])
             start = len(pitches)
-            attack, tail = schedule(self, phones, lengths, add, add_nasal, len(tokens) > 1)
+            attack, tail = schedule(
+                self, phones, lengths, add, add_nasal, len(tokens) > 1,
+                vowel_frames=15 if sustained else 12,
+            )
             n = len(pitches) - start
             contour = shape(n, hz, m[2], attack, tail, pos, len(tokens))
             if len(phones) == 1 and events[-1].raw_label == "plain_i":
@@ -274,6 +284,11 @@ class Reader:
                         np.linspace(0, 1, n), [0, 0.12, 0.30, 0.55, 0.75, 1],
                         [-2.35, -1.94, -1.05, 0.27, 0.81, 0.52],
                     )
+                    if sustained:
+                        offset += np.interp(
+                            np.linspace(0, 1, n), [0, 0.16, 0.35, 0.50, 0.69, 0.82, 1],
+                            [0, 0.06, -0.27, 0.28, -0.28, 0.12, 0],
+                        )
                     contour = np.clip(contour * 2 ** (offset / 12), 60, 500)
                 elif any(d in "456" for d in m[2]):
                     high_isolated_i.append((start, len(pitches)))
@@ -326,6 +341,12 @@ class Reader:
         for region in creaky:
             gate[region] = 0
         guide, reference = isolated_i_reference(pitches, high_isolated_i, gate)
+        if sustained and high_isolated_i and len(set(text[1:])) == 1:
+            drift = np.interp(
+                np.linspace(0, 1, frames), [0, 0.2, 0.36, 0.55, 0.69, 0.82, 1],
+                [0, 0, 0.12, -0.072, -0.12, 0, 0],
+            )
+            pitches[:] = np.clip(pitches * 2 ** (drift * reference / 12), 60, 500)
         for a, b in after_initial:
             target = guide[a:b]
             neutral = shape(b - a, BASE_HZ, None, 0, 0, 0, 1)
@@ -384,7 +405,7 @@ class Reader:
         balance_glottal_onsets(samples, glottal)
         for a, b in after_initial:
             reference[a:b] = np.minimum(1, (np.arange(b - a) + 0.1) / 2.0)
-        taper_isolated_i(samples, high_isolated_i + after_initial, neutral_i, reference, pitches)
+        taper_isolated_i(samples, high_isolated_i + after_initial, neutral_i, reference, pitches, sustained)
         for a, b, end in checked_i:
             vowel = samples[a * 320 : b * 320]
             u = np.linspace(0, 1, len(vowel))

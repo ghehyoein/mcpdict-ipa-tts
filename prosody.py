@@ -178,7 +178,7 @@ def shape(n, hz, tone, attack, tail, position, count):
     return np.clip(pitch * 2 ** (offset / 12), 60, 500)
 
 
-def schedule(r, phones, lengths, add, add_nasal, linked):
+def schedule(r, phones, lengths, add, add_nasal, linked, *, vowel_frames=12):
     actions = actions_for(r, phones)
     if any(a.get("attached") for a in actions):
         lengths = lengths.copy()
@@ -272,7 +272,7 @@ def schedule(r, phones, lengths, add, add_nasal, linked):
             if phones[i] == "i" and not a and i not in lengths:
                 if i + 1 == len(phones) or unicodedata.category(phones[i + 1][0]) != "Lm":
                     label = "plain_i"
-            frames = 10 if linked else 12
+            frames = 10 if linked else vowel_frames
             if checked:
                 frames -= 2
             elif i < end or i + 1 < len(base):

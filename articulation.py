@@ -219,7 +219,7 @@ def smooth_isolated_i(samples, events, pitches, gate):
         y += weight * (0.25 * aligned - 0.80 * upper)
 
 
-def balance_isolated_i(y, pitches):
+def balance_isolated_i(y, pitches, *, sustained=False):
     u = np.linspace(0, 1, len(y))
     centers = 320 * np.arange(len(pitches)) + 159.5
     phase = 2 * np.pi * np.cumsum(np.interp(np.arange(len(y)), centers, pitches)) / 16000
@@ -253,11 +253,21 @@ def balance_isolated_i(y, pitches):
         return (gain - 1) * part
 
     strength = np.interp(u, [0, 0.08, 0.22, 0.65, 0.84, 1], [0, 0.68, 0.95, 1, 0.88, 0])
-    x += strength * (
-        resonance(850, 1850, 0.010, 1.0) + resonance(1850, 2350, 0.024, 1.15)
-        + resonance(2330, 2720, 0.061, 2.8) + resonance(2720, 3280, 0.091, 2.6)
-        + resonance(3280, 3930, 0.091, 6.8)
-    )
+    if sustained:
+        focus = np.interp(u, [0, 0.21, 0.52, 0.8, 1], [0.70, 0.90, 1.0, 1.08, 0.72])
+        x += strength * (
+            resonance(850, 1850, 0.010, 1.0) + resonance(1850, 2350, 0.017, 1.0)
+            + resonance(2350, 2700, 0.048 * focus, 3.3)
+            + resonance(2700, 2900, 0.046 * focus, 3.5)
+            + resonance(2900, 3320, 0.088 * focus, 4.2)
+            + resonance(3320, 3930, 0.096 * focus, 9)
+        )
+    else:
+        x += strength * (
+            resonance(850, 1850, 0.010, 1.0) + resonance(1850, 2350, 0.024, 1.15)
+            + resonance(2330, 2720, 0.061, 2.8) + resonance(2720, 3280, 0.091, 2.6)
+            + resonance(3280, 3930, 0.091, 6.8)
+        )
     envelope = np.interp(
         u, [0, 0.11, 0.2, 0.34, 0.47, 0.61, 0.75, 0.85, 0.93, 1],
         [0.41, 0.62, 0.71, 0.90, 1.12, 1.38, 1.45, 0.89, 0.51, 0.42],

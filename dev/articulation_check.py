@@ -70,7 +70,8 @@ assert after[start:start + 320].std() < before[start:start + 320].std()
 
 for s in ("iᶽ", "iᶨ", "uᵝ", "uᶹ", "yᶽ", "yᶨ"):
     x, y = reader.synth(s[0]), reader.synth(s)
-    assert len(x) == len(y) and len(events(s)) == 1
+    assert len(y) == 3840 and len(events(s)) == 1
+    assert len(x) == (4800 if s.startswith("i") else 3840)
     assert friction_energy(y) > friction_energy(x) * 1.35, s
     if s.startswith("i"):
         assert hiss(y) > 4 * hiss(x), s

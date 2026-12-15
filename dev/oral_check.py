@@ -51,7 +51,7 @@ class OralVowelTest(unittest.TestCase):
         neutral = spectrum(reader.synth("i"))
         for ipa, target in (("i44", 198), ("i55", 222), ("i66", 249)):
             x = reader.synth(ipa)
-            self.assertEqual(len(x), 3840)
+            self.assertEqual(len(x), 4800)
             power = spectrum(x)
             pitch = 120 + np.argmax(power[120:300])
             self.assertLessEqual(abs(pitch - target), 2, ipa)
@@ -68,7 +68,7 @@ class OralVowelTest(unittest.TestCase):
             x = reader.synth(ipa)
             envelope = np.convolve(x * x, np.hanning(641), "same")
             self.assertTrue(0.30 < envelope.argmax() / len(x) < 0.60, ipa)
-            self.assertTrue(0.75 < x[1920:2560].std() / x[640:1280].std() < 1.2, ipa)
+            self.assertTrue(0.75 < x[2400:3040].std() / x[880:1520].std() < 1.2, ipa)
             core = x[960:-960]
             power = abs(np.fft.rfft(core * np.hanning(len(core)), 16000)) ** 2
             second = 2 * (100 + np.argmax(power[100:300]))
@@ -103,9 +103,19 @@ class OralVowelTest(unittest.TestCase):
                 return 100 + np.argmax(power[100:305])
             self.assertGreater(sign * (pitch(vowel[-960:]) - pitch(vowel[:960])), 20, ipa)
 
+    def test_single_i_duration(self):
+        reader = Reader()
+        for ipa in ("i", "i4", "i⁵⁵", "i66", "i35", "i53"):
+            self.assertEqual(len(reader.synth(ipa)), 4800, ipa)
+        for ipa in ("i11", "i22", "i33", "i50", "i405", "ĩ55", "iᶻ55", "ɪ55"):
+            self.assertEqual(len(reader.synth(ipa)), 3840, ipa)
+        self.assertEqual(len(reader.synth("iʔ55")), 4160)
+        joined = np.concatenate((reader.synth("i55"), np.zeros(1920), reader.synth("iʔ55")))
+        np.testing.assert_array_equal(reader.synth("i⁵⁵/iʔ⁵⁵"), joined)
+
     def test_isolated_i_balance_scope(self):
         reader = Reader()
-        with patch("render.balance_isolated_i", side_effect=lambda y, pitches: y) as balance:
+        with patch("render.balance_isolated_i", side_effect=lambda y, pitches, **kw: y) as balance:
             reader.synth("i11 i22 i33 i405 ɕi55 ʔi55 ĩ55 iᶻ55 iⁿ55 iː55 ia55 ɪ55")
             balance.assert_not_called()
             reader.synth("i i11 i55 i35")
@@ -124,10 +134,10 @@ class OralVowelTest(unittest.TestCase):
             self.assertGreater(direction * change, 20, ipa)
         for level, falling in (("i44", "i43"), ("i55", "i54"), ("i66", "i65")):
             x = reader.synth(level)
-            body = pitch(x[1600:2240])
-            self.assertGreater(body - pitch(reader.synth(falling)[1600:2240]), 6, level)
+            body = pitch(x[2080:2720])
+            self.assertGreater(body - pitch(reader.synth(falling)[2080:2720]), 6, level)
             self.assertTrue(8 < body - pitch(x[-640:]) < 23, level)
-            self.assertLess(x[-640:].std(), 0.26 * x[640:1280].std(), level)
+            self.assertLess(x[-640:].std(), 0.26 * x[880:1520].std(), level)
         np.testing.assert_array_equal(reader.synth("i22/55", sandhi=True), reader.synth("i55"))
         np.testing.assert_array_equal(reader.synth("i22/55"), reader.synth("i22"))
         x = reader.synth("i405")
@@ -142,7 +152,7 @@ class OralVowelTest(unittest.TestCase):
             self.assertTrue(all(not call.args[1] for call in guide.call_args_list))
             guide.reset_mock()
             reader.synth("i55 i11 i35")
-            self.assertEqual([call.args[1] for call in guide.call_args_list], [[(0, 12)], [], [(0, 12)]])
+            self.assertEqual([call.args[1] for call in guide.call_args_list], [[(0, 15)], [], [(0, 15)]])
             reader.synth("i55 i11 i35", separate=False)
             self.assertEqual(guide.call_args.args[1], [(0, 10), (20, 30)])
 
