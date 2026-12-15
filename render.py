@@ -3,6 +3,7 @@ import json
 import re
 import sys
 import unicodedata
+import warnings
 import wave
 from pathlib import Path
 
@@ -88,6 +89,21 @@ def join_clips(clips):
     return parts[0] if len(parts) == 1 else np.concatenate(parts)
 
 
+def use_m33(text, hz):
+    return hz == BASE_HZ and re.fullmatch(r"i[1-6]{0,3}", text) is not None
+
+
+def single_i(text, f0):
+    key = text[:2] if len(set(text[1:])) == 1 else text
+    if sys.platform == "emscripten":
+        data = (M / "m33" / key).read_bytes()
+        return np.frombuffer(data, dtype="<i2").astype("f4") / 32767
+    from m33_i import synth
+    from kf_ipa_synth.m27_contract import denormalize_f0_m27
+
+    return synth(denormalize_f0_m27(f0))
+
+
 def isolated_i_offset(target, neutral):
     if 12 * np.log2(target.max() / target.min()) > 1:
         return 0.2 * (12 * np.log2(neutral / BASE_HZ) - 0.28)
@@ -146,6 +162,7 @@ class Reader:
         if voice not in VOICES:
             raise ValueError(voice)
         self.voice = voice
+        self.m33_available = True
         self.bank = PoseBank(
             M / "canonical_ipa_poses_narrow.json", M / "jd2_starter_fallback_poses.json"
         )
@@ -356,6 +373,12 @@ class Reader:
             offset = isolated_i_offset(target, neutral) * np.minimum(1, np.arange(b - a) / 2)
             pitches[a:b] = np.clip(target * 2 ** (offset / 12), 60, 500)
         f0 = normalize_f0_m27(np.asarray(pitches, "f4"))
+        if self.m33_available and use_m33(text, hz):
+            try:
+                return single_i(text, f0)
+            except OSError as error:
+                self.m33_available = False
+                warnings.warn(f"M33 unavailable, using M27 for isolated i: {error}", RuntimeWarning)
         tract_f0 = normalize_f0_m27(guide) if high_isolated_i else f0
         cond, base, *_ = build_condition_from_segments(
             events, frames, tract_f0, lookup, phon_dim=32, mask_override=mask

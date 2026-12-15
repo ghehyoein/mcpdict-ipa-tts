@@ -2,10 +2,14 @@ import argparse
 import base64
 import gzip
 import hashlib
+import importlib.util
 import io
 import json
 import os
+import subprocess
+import sys
 import tarfile
+import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -82,6 +86,23 @@ def adapt(source):
     return source
 
 
+def add_m33(archive):
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp) / "m33"
+        directory.mkdir()
+        python = sys.executable
+        if any(importlib.util.find_spec(name) is None for name in ("numpy", "onnxruntime")):
+            env = Path(tmp) / "build"
+            subprocess.run([python, "-m", "venv", str(env)], check=True)
+            python = str(env / ("Scripts/python.exe" if os.name == "nt" else "bin/python"))
+            subprocess.run([
+                python, "-m", "pip", "install", "--only-binary=:all:", "-r", str(ROOT / "requirements.txt"),
+            ], check=True)
+        subprocess.run([python, str(ROOT / "m33_i.py"), str(directory)], check=True)
+        for clip in sorted(directory.iterdir()):
+            archive.writestr(zipfile.ZipInfo("models/m33/" + clip.name), clip.read_bytes())
+
+
 def engine(modules=None):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
@@ -90,6 +111,8 @@ def engine(modules=None):
             if name == "render.py":
                 content = adapt(content.decode("utf-8").replace("\r\n", "\n")).encode()
             archive.writestr(zipfile.ZipInfo(name), content)
+        if modules is None or "render" in modules:
+            add_m33(archive)
     return buffer.getvalue()
 
 
@@ -108,6 +131,7 @@ def resources(*, dictionary=False):
     notices = [
         b"mcpdict-ipa-tts GPL-3.0-or-later https://github.com/ghehyoein/mcpdict-ipa-tts",
         b"VoxFigura https://github.com/Nephelium/VoxFigura",
+        b"M33 IPA2Tract-Lite v4 / Tract2Vox-Lite V5, c9488a3e933343b6c50f2e0bcd84d7b68387d231",
         b"Pyodide 0.27.7 https://github.com/pyodide/pyodide/tree/0.27.7",
         b"Python 3.12.7 / NumPy 2.0.2 / ONNX Runtime Web 1.22.0",
     ]

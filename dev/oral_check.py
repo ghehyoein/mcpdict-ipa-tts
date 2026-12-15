@@ -13,7 +13,52 @@ from kf_ipa_synth.phonetics import KF26_INDEX
 from render import Reader
 
 
+class M33Test(unittest.TestCase):
+    def test_contours(self):
+        reader = Reader()
+
+        def pitch(x):
+            power = abs(np.fft.rfft(x * np.hanning(len(x)), 16000))
+            return 95 + np.argmax(power[95:310])
+
+        for ipa, target in (("i", 176), ("i11", 140), ("i33", 176), ("i44", 198), ("i55", 223), ("i66", 250)):
+            x = reader.synth(ipa)
+            self.assertAlmostEqual(x.std(), 0.055, places=4)
+            self.assertLess(abs(pitch(x[960:-960]) - target), 5, ipa)
+            self.assertLess(abs(x[0]) + abs(x[-1]), 1e-6)
+        for ipa, direction in (("i35", 1), ("i53", -1), ("i61", -1)):
+            x = reader.synth(ipa)
+            self.assertGreater(direction * (pitch(x[-1200:]) - pitch(x[:1200])), 20, ipa)
+        for ipa, equivalent in (("i⁵⁵", "i5"), ("i¹¹", "i1"), ("i⁶⁶", "i666")):
+            np.testing.assert_array_equal(reader.synth(ipa), reader.synth(equivalent))
+        np.testing.assert_array_equal(reader.synth("i22/55", sandhi=True), reader.synth("i55"))
+
+    def test_offline_fallback(self):
+        reader = Reader()
+        with patch("render.single_i", side_effect=OSError("offline")) as direct:
+            with self.assertWarns(RuntimeWarning):
+                first = reader.synth("i55")
+            np.testing.assert_array_equal(reader.synth("i55"), first)
+            direct.assert_called_once()
+
+    def test_scope(self):
+        reader = Reader()
+        with patch("render.single_i", side_effect=lambda text, f0: np.ones(len(f0) * 320, "f4")) as direct:
+            reader.synth("ni55 ɕi55 ʔi55 ĩ55 iᶻ55 iː55 iʔ55 iⁿ55 in55 ia55 ɪ55 i50 i405 i2145")
+            reader.synth("i55", hz=190)
+            reader.synth("i55 i35", separate=False)
+            direct.assert_not_called()
+            reader.synth("i i11 i35 i55 i61 i213")
+            self.assertEqual([call.args[0] for call in direct.call_args_list],
+                             ["i", "i11", "i35", "i55", "i61", "i213"])
+
+
 class OralVowelTest(unittest.TestCase):
+    def setUp(self):
+        fallback = patch("render.use_m33", return_value=False)
+        fallback.start()
+        self.addCleanup(fallback.stop)
+
     def test_isolated_i_resonance(self):
         reader = Reader()
         for ipa in ("i", "i11", "i33", "i55", "i66"):

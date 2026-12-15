@@ -40,6 +40,12 @@ def friction_energy(x):
     return np.mean(residuals)
 
 
+def spectral_flatness(x):
+    bands = np.lib.stride_tricks.sliding_window_view(x[320:], 800)[::160]
+    power = abs(np.fft.rfft(bands * np.hanning(800))[:, 100:400]) ** 2
+    return np.mean(np.exp(np.log(power + 1e-18).mean(axis=1)) / power.mean(axis=1))
+
+
 def hiss(x):
     power = abs(np.fft.rfft(x * np.hanning(len(x)), 16000)) ** 2
     return power[4400:].sum() / power.sum()
@@ -69,12 +75,15 @@ assert after[start:start + 320].std() < before[start:start + 320].std()
 
 
 for s in ("iᶽ", "iᶨ", "uᵝ", "uᶹ", "yᶽ", "yᶨ"):
-    x, y = reader.synth(s[0]), reader.synth(s)
+    y = reader.synth(s)
+    with patch("render.use_m33", return_value=False):
+        x = reader.synth(s[0])
     assert len(y) == 3840 and len(events(s)) == 1
     assert len(x) == (4800 if s.startswith("i") else 3840)
     assert friction_energy(y) > friction_energy(x) * 1.35, s
     if s.startswith("i"):
         assert hiss(y) > 4 * hiss(x), s
+        assert spectral_flatness(y) > 4 * spectral_flatness(reader.synth("i")), s
     else:
         assert brightness(y) > brightness(x) * 1.35, s
     assert np.array_equal(y, reader.synth(s))

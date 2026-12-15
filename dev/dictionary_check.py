@@ -67,4 +67,8 @@ with zipfile.ZipFile(io.BytesIO(engine(MODULES + DICTIONARY_MODULES))) as archiv
         if name.endswith(".py"):
             compile(archive.read(name), name, "exec")
     assert "dictionary_voice.py" in archive.namelist()
+    assert len([name for name in archive.namelist() if name.startswith("models/m33/")]) == 247
+    for ipa in ("i", "i1", "i4", "i5", "i6", "i35", "i53", "i61", "i213"):
+        samples = np.frombuffer(archive.read("models/m33/" + ipa), dtype="<i2") / 32767
+        np.testing.assert_allclose(samples, reader.synth(ipa), atol=2e-5)
 print("Dictionary pronunciation and browser module checks passed")
