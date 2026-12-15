@@ -69,6 +69,8 @@ def adapt(source):
     source = source[:source.index("def session(")] + bridge + source[source.index("def norm("):]
     for before, after, count in (
         ("def synth(", "async def synth(", 1),
+        ("def _synth(", "async def _synth(", 1),
+        ("= self._synth(", "= await self._synth(", 1),
         ("= self.tract.run(", "= (await self.tract.run(", 1),
         ("= self.vox.run(", "= (await self.vox.run(", 1),
         ("        )[0]", "        ))[0]", 2),

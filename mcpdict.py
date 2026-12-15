@@ -11,7 +11,7 @@ from kf_ipa_synth.phonetics import (
     _MANDARIN_FINALS_NARROW,
     mandarin_pinyin_to_narrow_ipa,
 )
-from prosody import select_tone, tone_pair
+from prosody import literal_word_forms, select_tone, select_tones, tone_pair
 from render import VOICES, Reader, norm, save, silence
 from sinoxenic import EAST, convert
 
@@ -171,6 +171,36 @@ def compound(name, raw, parts, tones):
 
 
 def readings(name, raw, tones):
+    if name in {"固原", "禹州"}:
+        raw = raw.replace("ε", "ɛ")
+    if name == "固原":
+        raw = raw.replace("nɛi:", "nɛiː")
+    if name == "羅田勝利":
+        raw = raw.replace("Ǿ", "").replace("Ǿ", "")
+    if name == "松桃" and re.search(r"[0-9] 1$", raw):
+        raw = raw[:-2]
+    if name == "臨武鎮南":
+        raw = re.sub(r"ɑ\s+1\b", "ɑ1", raw)
+    if name == "禹州":
+        raw = re.sub(r"r\s+0d$", "r0d", raw)
+        raw = re.sub(r"(?<=r1)\s+0d$", "", raw)
+    if name not in OLD and name not in MULTI and name not in EAST and name != "廣韻":
+        forms = literal_word_forms(raw, tones)
+        for form in forms:
+            base = select_tones(form, False)
+            changed = select_tones(form, True)
+            yield Reading(
+                name, raw, re.sub(r"[0-6]+", "", base),
+                contour=" ".join(re.findall(r"[0-6]+", base)),
+                sequence=tuple(base.split()),
+                sandhi_sequence=tuple(changed.split()) if changed != base else (),
+            )
+        if forms:
+            return
+        parts = raw.split()
+        if len(parts) > 1 and all(re.fullmatch(r"[^0-9/()（）]+(?:[0-9]+[a-z]?)?", p) for p in parts):
+            yield compound(name, raw, parts, tones)
+            return
     if name == "國語" and raw == "q":
         yield Reading(name, raw, "tɕʰ", note="国语注音 ˙ㄑ")
         return

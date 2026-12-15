@@ -10,6 +10,8 @@ from modifiers import NASALS, actions_for
 
 BASE_HZ = 176
 GAP_FRAMES = 12
+TONE_SYMBOLS = "˩˨˧˦˥⁰¹²³⁴⁵⁶"
+TONE_DIGITS = str.maketrans(TONE_SYMBOLS, "123450123456")
 AFFRICATES = {
     *EXTRA_AFFRICATES,
     "ts",
@@ -46,12 +48,50 @@ def select_tone(value, sandhi):
 
 
 def select_tones(text, sandhi):
-    text = text.translate(str.maketrans("˩˨˧˦˥⁰¹²³⁴⁵⁶", "123450123456"))
+    text = text.translate(TONE_DIGITS)
 
     def choose(m):
         return select_tone(m[1], sandhi)
 
     return re.sub(r"(?<=[^\s0-9/-])([0-6]*[-/][0-6]+)(?=\s|$)", choose, text)
+
+
+def word_forms(raw):
+    text = raw.translate(TONE_DIGITS).translate(str.maketrans("（）／", "()/"))
+    if not re.search(r"[0-6]", text):
+        return []
+    text = re.sub(r"\s*/\s*", "/", text)
+    branches = [""]
+    pos = 0
+    for group in re.finditer(r"\(([^()]*)\)", text):
+        choices = re.split(r"/(?![0-9])", group[1])
+        if len(choices) < 2 or not all(re.search(r"[0-6]$", c.strip()) for c in choices):
+            return []
+        if len(branches) * len(choices) > 32:
+            raise ValueError("词表读音组合过多")
+        prefix = text[pos:group.start()]
+        branches = [s + prefix + " " + c + " " for s in branches for c in choices]
+        pos = group.end()
+    forms = {}
+    for branch in branches:
+        for form in re.split(r"/(?![0-9])", branch + text[pos:]):
+            units = re.sub(r"(?<=[0-6])(?=[^0-9\s/.,-])", " ", form).split()
+            if not units or not all(
+                re.fullmatch(r"[^0-9/()\s]+[0-6]+(?:[/-][0-6]+)?", unit) for unit in units
+            ):
+                return []
+            forms[" ".join(units)] = None
+            if len(forms) > 32:
+                raise ValueError("词表读音组合过多")
+    return list(forms)
+
+
+def literal_word_forms(raw, tones):
+    if any(c in TONE_SYMBOLS for c in raw) or (
+        ("(" in raw or "（" in raw) and ("/" in raw or "／" in raw)
+    ) or (not tones and re.search(r"[0-6][^0-9].*[0-6]", raw)):
+        return word_forms(raw)
+    return []
 
 
 def creak_windows(tone, attack, end):
