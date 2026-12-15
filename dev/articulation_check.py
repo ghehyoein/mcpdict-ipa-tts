@@ -28,6 +28,23 @@ def brightness(x):
     return np.mean(np.diff(x) ** 2) / np.mean(x**2)
 
 
+def friction_energy(x):
+    residuals = []
+    for center in range(640, len(x) - 640, 320):
+        window = x[center - 400:center + 400].astype(float)
+        window -= window.mean()
+        corr = np.correlate(window, window, "full")[len(window) - 1:]
+        period = 60 + np.argmax(corr[60:135])
+        residual = window[period:] - window[:-period]
+        residuals.append(np.mean(np.diff(residual) ** 2) / np.mean(window ** 2))
+    return np.mean(residuals)
+
+
+def hiss(x):
+    power = abs(np.fft.rfft(x * np.hanning(len(x)), 16000)) ** 2
+    return power[4400:].sum() / power.sum()
+
+
 def glottal_pair(ipa):
     with patch("render.ease_glottal_onsets", return_value=[]):
         before = reader.synth(ipa)
@@ -54,7 +71,11 @@ assert after[start:start + 320].std() < before[start:start + 320].std()
 for s in ("iᶽ", "iᶨ", "uᵝ", "uᶹ", "yᶽ", "yᶨ"):
     x, y = reader.synth(s[0]), reader.synth(s)
     assert len(x) == len(y) and len(events(s)) == 1
-    assert brightness(y) > brightness(x) * 1.35, s
+    assert friction_energy(y) > friction_energy(x) * 1.35, s
+    if s.startswith("i"):
+        assert hiss(y) > 4 * hiss(x), s
+    else:
+        assert brightness(y) > brightness(x) * 1.35, s
     assert np.array_equal(y, reader.synth(s))
     assert len(reader.synth(s + "ː")) == 2 * len(y)
 

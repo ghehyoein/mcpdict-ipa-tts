@@ -232,30 +232,35 @@ def balance_isolated_i(y, pitches):
 
     h1, h2, h3, h4 = map(harmonic, (1, 2, 3, 4))
     f0 = np.interp(u, np.linspace(0, 1, len(pitches)), pitches)
-    ratio = np.interp(f0, [135, 170, 200, 220, 245, 300], [0.52, 0.455, 0.35, 0.26, 0.196, 0.145])
-    ratio *= np.interp(u, [0, 0.33, 0.60, 0.9, 1], [0.83, 0.90, 1.04, 1.14, 1.18])
-    gain = np.clip(ratio * abs(h1) / (abs(h2) + 0.0004), 0.9, 2.5)
-    body = np.interp(u, [0, 0.13, 0.42, 0.60, 0.84, 1], [0, 0.46, 0.78, 0.86, 0.9, 0])
-    x = y + 0.86 * body * ((gain - 1) * h2 - 0.36 * h3 - 0.38 * h4).real
+    ratio = np.interp(f0, [135, 170, 200, 220, 245, 300], [0.54, 0.48, 0.44, 0.395, 0.34, 0.23])
+    ratio *= np.interp(u, [0, 0.33, 0.60, 0.9, 1], [0.91, 0.94, 1.04, 1.23, 1.35])
+    gain = np.clip(ratio * abs(h1) / (abs(h2) + 0.0004), 0.66, 3.3)
+    body = np.interp(u, [0, 0.13, 0.42, 0.60, 0.84, 1], [0, 0.68, 0.95, 1, 0.94, 0])
+    x = y + 0.96 * body * ((gain - 1) * h2 - 0.42 * h3 - 0.44 * h4).real
 
     def lowpass(hz):
         kernel = np.sinc(hz * np.arange(-54, 55) / 8000) * np.hanning(109)
         return kernel / kernel.sum()
 
-    def band(lo, hi, cycles):
-        part = np.convolve(x, lowpass(hi) - lowpass(lo), "same")
-        aligned = part.copy()
-        for k in range(1, cycles + 1):
-            aligned += np.interp(phase - 2 * np.pi * k, phase, part)
-            aligned += np.interp(phase + 2 * np.pi * k, phase, part)
-        return aligned / (2 * cycles + 1)
+    def level(z):
+        return np.sqrt(np.convolve(z * z, np.hanning(641) / 320, "same") + 1e-9)
 
-    strength = np.interp(u, [0, 0.10, 0.25, 0.63, 0.84, 1], [0, 0.33, 0.8, 1, 0.62, 0])
-    resonance = 2.6 * band(3330, 4220, 2) + 0.09 * band(2190, 3520, 1) - 0.24 * band(850, 1800, 0)
-    x += 0.68 * strength * resonance
+    amplitude = level(x)
+
+    def resonance(lo, hi, target, limit):
+        part = np.convolve(x, lowpass(hi) - lowpass(lo), "same")
+        gain = np.clip(target * amplitude / level(part), 0.18, limit)
+        return (gain - 1) * part
+
+    strength = np.interp(u, [0, 0.08, 0.22, 0.65, 0.84, 1], [0, 0.68, 0.95, 1, 0.88, 0])
+    x += strength * (
+        resonance(850, 1850, 0.010, 1.0) + resonance(1850, 2350, 0.024, 1.15)
+        + resonance(2330, 2720, 0.061, 2.8) + resonance(2720, 3280, 0.091, 2.6)
+        + resonance(3280, 3930, 0.091, 6.8)
+    )
     envelope = np.interp(
         u, [0, 0.11, 0.2, 0.34, 0.47, 0.61, 0.75, 0.85, 0.93, 1],
-        [0.53, 0.68, 0.72, 0.88, 1.10, 1.37, 1.39, 0.92, 0.57, 0.46],
+        [0.41, 0.62, 0.71, 0.90, 1.12, 1.38, 1.45, 0.89, 0.51, 0.42],
     )
     return x * (1 + 0.82 * (envelope - 1))
 

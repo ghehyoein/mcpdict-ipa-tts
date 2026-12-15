@@ -75,6 +75,34 @@ class OralVowelTest(unittest.TestCase):
             ratio = power[second - 65 : second + 65].sum() / power.sum()
             self.assertTrue(0.02 < ratio < 0.20, ipa)
 
+    def test_i_harmonics(self):
+        reader = Reader()
+        for ipa in ("i", "i44", "i55", "i66"):
+            x = reader.synth(ipa)[960:-960]
+            power = abs(np.fft.rfft(x * np.hanning(len(x)), 16000)) ** 2
+            power /= power.sum()
+            second = 2 * (100 + np.argmax(power[100:300]))
+            self.assertGreater(power[second - 65:second + 65].sum(), 0.06, ipa)
+            self.assertTrue(0.008 < power[2350:3350].sum() < 0.035, ipa)
+
+    def test_checked_i(self):
+        reader = Reader()
+        for ipa in ("iʔ4", "iʔ5", "iʔ55", "iʔ66", "niʔ55", "ɕiʔ55", "ʔiʔ55"):
+            x = reader.synth(ipa)
+            vowel = x[-4160:-960]
+            self.assertGreater(vowel[-640:].std(), 0.25 * vowel.std(), ipa)
+            self.assertLess(x[-640:].std(), 0.01 * vowel.std(), ipa)
+            upper = abs(np.fft.rfft(vowel * np.hanning(len(vowel)), 16000)[2250:3550]) ** 2
+            peak = np.convolve(upper, np.ones(41), mode="valid").max()
+            self.assertLess(peak, 0.26 * upper.sum(), ipa)
+        self.assertTrue(np.array_equal(reader.synth("iʔ⁵"), reader.synth("iʔ55")))
+        for ipa, sign in (("iʔ35", 1), ("iʔ53", -1), ("iʔ61", -1)):
+            vowel = reader.synth(ipa)[:-960]
+            def pitch(y):
+                power = abs(np.fft.rfft(y * np.hanning(len(y)), 16000))
+                return 100 + np.argmax(power[100:305])
+            self.assertGreater(sign * (pitch(vowel[-960:]) - pitch(vowel[:960])), 20, ipa)
+
     def test_isolated_i_balance_scope(self):
         reader = Reader()
         with patch("render.balance_isolated_i", side_effect=lambda y, pitches: y) as balance:

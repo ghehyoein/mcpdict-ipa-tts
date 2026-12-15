@@ -29,6 +29,7 @@ from articulation import (
 )
 from certain import prepare
 from clarity import (
+    bounds,
     contacts,
     ease_h,
     modal_mask,
@@ -93,7 +94,7 @@ def isolated_i_offset(target, neutral):
     return np.interp(
         np.linspace(0, 1, len(target)),
         [0, 0.10, 0.20, 0.32, 0.43, 0.55, 0.70, 0.81, 0.92, 1],
-        [-1.75, -0.68, -0.10, 0.18, 0.25, 0.04, -0.11, -0.12, -0.56, -2.18],
+        [-1.96, -0.65, -0.17, -0.12, 0.34, 0.20, -0.42, -0.18, -0.56, -2.10],
     )
 
 
@@ -253,6 +254,8 @@ class Reader:
         isolated_i = set()
         high_isolated_i = []
         neutral_i = []
+        checked_i = []
+        after_initial = []
         palatal_i = []
         interruptions = []
         tokens = text.split()
@@ -269,11 +272,24 @@ class Reader:
                     neutral_i.append((start, len(pitches)))
                     offset = np.interp(
                         np.linspace(0, 1, n), [0, 0.12, 0.30, 0.55, 0.75, 1],
-                        [-1.68, -0.82, -0.27, 0.31, 0.45, 0.22],
+                        [-2.35, -1.94, -1.05, 0.27, 0.81, 0.52],
                     )
                     contour = np.clip(contour * 2 ** (offset / 12), 60, 500)
                 elif any(d in "456" for d in m[2]):
                     high_isolated_i.append((start, len(pitches)))
+            if (
+                phones[-2:] == ["i", "ʔ"] and events[-2].raw_label == "plain_i"
+                and m[2] and "0" not in m[2] and any(d in "456" for d in m[2])
+                and contour.max() > 188
+                and start + attack == bounds(events[-2])[0]
+            ):
+                stop = start + n - tail
+                checked_i.append((start + attack, stop, start + n))
+                if not attack:
+                    high_isolated_i.append((start, stop))
+                    isolated_i.add(events[-2])
+                else:
+                    after_initial.append((start + attack, stop))
             if phones == ["ɕ", "i"] and not lengths:
                 palatal_i.append((start, start + attack))
             pitches[start:] = contour
@@ -310,6 +326,11 @@ class Reader:
         for region in creaky:
             gate[region] = 0
         guide, reference = isolated_i_reference(pitches, high_isolated_i, gate)
+        for a, b in after_initial:
+            target = guide[a:b]
+            neutral = shape(b - a, BASE_HZ, None, 0, 0, 0, 1)
+            offset = isolated_i_offset(target, neutral) * np.minimum(1, np.arange(b - a) / 2)
+            pitches[a:b] = np.clip(target * 2 ** (offset / 12), 60, 500)
         f0 = normalize_f0_m27(np.asarray(pitches, "f4"))
         tract_f0 = normalize_f0_m27(guide) if high_isolated_i else f0
         cond, base, *_ = build_condition_from_segments(
@@ -361,7 +382,18 @@ class Reader:
             )
         finish(samples, spans)
         balance_glottal_onsets(samples, glottal)
-        taper_isolated_i(samples, high_isolated_i, neutral_i, reference, pitches)
+        for a, b in after_initial:
+            reference[a:b] = np.minimum(1, (np.arange(b - a) + 0.1) / 2.0)
+        taper_isolated_i(samples, high_isolated_i + after_initial, neutral_i, reference, pitches)
+        for a, b, end in checked_i:
+            vowel = samples[a * 320 : b * 320]
+            u = np.linspace(0, 1, len(vowel))
+            vowel *= np.interp(
+                u, [0, 0.19, 0.49, 0.77, 0.9, 0.97, 1],
+                [1, 1, 1.08, 1.31, 1.84, 1.46, 0.6],
+            )
+            closure = samples[b * 320 : end * 320]
+            closure *= 0.6 * np.maximum(0, 1 - np.arange(len(closure)) / 260) ** 2
         for center, radius in interruptions:
             creak_envelope(samples, center, radius)
         for ev in events:
