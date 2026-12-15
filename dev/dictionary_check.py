@@ -30,6 +30,8 @@ for raw, expected in (
     assert run("白－沙上古", raw) == [expected]
 assert run("白－沙上古", "s－［q］ʷi［n|ŋ］－s") == ["sqʷins", "sqʷiŋs"]
 assert run("鄭張上古", "ni［ŋ］") == ["ni"]
+assert run("白－沙上古", "C.raŋ/kˤroŋ") == ["raŋ", "kˤroŋ"]
+assert run("文獻上古", "kroŋ/kaŋ") == ["kroŋ", "kaŋ"]
 assert run("鄭張上古", "ka/ma", "ma") == ["ma"]
 assert run("", "tʰai⁴⁴iaŋ⁰") == ["tʰai44 iaŋ0"]
 word = "(tɕʰiəŋ²¹³/tsʰə²¹³tsʰuo⁵⁵)iᴀʔ⁴pʰie²¹³iᴇ⁵²"
@@ -38,6 +40,10 @@ second = "tsʰə213 tsʰuo55 iᴀʔ4 pʰie213 iᴇ52"
 for table in ("", "詞表"):
     assert run(table, word, tones={"4": ["55", "", "", ""]}) == [first, second]
     assert run(table, word, second) == [second]
+    assert run(table, "ka/pa ／ ta") == ["ka", "pa", "ta"]
+    assert run(table, "ka/ka") == ["ka", "ka"]
+    assert run(table, "(ka/pa)ma") == ["ka ma", "pa ma"]
+    assert run(table, "ka³⁵/²⁴ / pa⁵⁵") == (["ka35", "pa55"] if table else ["ka35/24", "pa55"])
     assert run(table, "ma³³（ka⁵ / pa⁵）ti²") == ["ma33 ka5 ti2", "ma33 pa5 ti2"]
     assert run(table, "(ka⁵/ma⁵)(ni²/ti²)") == ["ka5 ni2", "ka5 ti2", "ma5 ni2", "ma5 ti2"]
 item, = readings("詞表", "ka³⁵/²⁴ma⁵-³", {})
@@ -47,7 +53,14 @@ assert run("松桃", "ɕin1 ɕin1 o1 sɿ3", tones=tones) == ["ɕin55 ɕin55 o55 
 assert run("羅田勝利", "Ǿiaŋ2 ti3", tones=tones) == ["iaŋ42 ti53"]
 assert run("禹州", "yε2 nai1 nai2", tones=tones) == ["yɛ42 nai55 nai42"]
 reader = Reader()
-clips = [reader.synth(first), np.zeros(1600, dtype="f4"), reader.synth(second)]
+assert run("中唐", "ka1/pa2", tones=tones) == ["ka55", "pa42"]
+assert run("中唐", "ka1/pa2", "pa2", tones=tones) == ["pa42"]
+gap = np.zeros(1920, dtype="f4")
+clips = [reader.synth(first), gap, reader.synth(second)]
+expected = np.concatenate([reader.synth("ka"), gap, reader.synth("pa")])
+for text in ("ka pa", "ka/pa", "ka ／ pa", "/ka/ /pa/"):
+    assert np.array_equal(reader.synth(text), expected)
+assert np.array_equal(reader.synth("ka³⁵/²⁴/pa⁵⁵", sandhi=True), reader.synth("ka24 pa55"))
 assert np.array_equal(reader.synth(word), np.concatenate(clips))
 with zipfile.ZipFile(io.BytesIO(engine(MODULES + DICTIONARY_MODULES))) as archive:
     for name in archive.namelist():

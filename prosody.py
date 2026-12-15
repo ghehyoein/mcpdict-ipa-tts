@@ -3,7 +3,7 @@ import unicodedata
 
 import numpy as np
 
-from certain import VOWELS
+from certain import VOWELS, has_nucleus
 from kf_ipa_synth.phonetics import is_ipa_stop, is_ipa_voiced
 from modifiers import AFFRICATES as EXTRA_AFFRICATES
 from modifiers import NASALS, actions_for
@@ -56,41 +56,57 @@ def select_tones(text, sandhi):
     return re.sub(r"(?<=[^\s0-9/-])([0-6]*[-/][0-6]+)(?=\s|$)", choose, text)
 
 
+def split_readings(raw):
+    text = re.sub(r"\s*/\s*", "/", raw.replace("／", "/")).strip("/")
+    depth = start = 0
+    forms = []
+    for i, c in enumerate(text):
+        if c in "(（[［":
+            depth += 1
+        elif c in ")）]］":
+            depth = max(0, depth - 1)
+        elif c == "/" and not depth and not text[i + 1:i + 2].translate(TONE_DIGITS).isdigit():
+            if i > start:
+                forms.append(text[start:i])
+            start = i + 1
+    if start < len(text):
+        forms.append(text[start:])
+    return forms
+
+
 def word_forms(raw):
-    text = raw.translate(TONE_DIGITS).translate(str.maketrans("（）／", "()/"))
-    if not re.search(r"[0-6]", text):
-        return []
-    text = re.sub(r"\s*/\s*", "/", text)
-    branches = [""]
-    pos = 0
-    for group in re.finditer(r"\(([^()]*)\)", text):
-        choices = re.split(r"/(?![0-9])", group[1])
-        if len(choices) < 2 or not all(re.search(r"[0-6]$", c.strip()) for c in choices):
-            return []
-        if len(branches) * len(choices) > 32:
-            raise ValueError("词表读音组合过多")
-        prefix = text[pos:group.start()]
-        branches = [s + prefix + " " + c + " " for s in branches for c in choices]
-        pos = group.end()
-    forms = {}
-    for branch in branches:
-        for form in re.split(r"/(?![0-9])", branch + text[pos:]):
-            units = re.sub(r"(?<=[0-6])(?=[^0-9\s/.,-])", " ", form).split()
-            if not units or not all(
-                re.fullmatch(r"[^0-9/()\s]+[0-6]+(?:[/-][0-6]+)?", unit) for unit in units
-            ):
-                return []
-            forms[" ".join(units)] = None
-            if len(forms) > 32:
+    text = raw.translate(TONE_DIGITS)
+    forms = []
+    for part in split_readings(text):
+        branches = [""]
+        pos = 0
+        for group in re.finditer(r"[（(]([^()（）]*)[)）]", part):
+            choices = split_readings(group[1])
+            if len(choices) < 2 or not all(has_nucleus(c) or c[-1].isdigit() for c in choices):
+                continue
+            if len(branches) * len(choices) > 32:
                 raise ValueError("词表读音组合过多")
-    return list(forms)
+            prefix = part[pos:group.start()]
+            branches = [s + prefix + " " + c + " " for s in branches for c in choices]
+            pos = group.end()
+        for branch in branches:
+            form = branch + part[pos:]
+            units = re.sub(r"(?<=[0-6])(?=[^0-9\s/.,-])", " ", form).split()
+            if units:
+                forms.append(" ".join(units))
+    return forms
 
 
 def literal_word_forms(raw, tones):
     if any(c in TONE_SYMBOLS for c in raw) or (
         ("(" in raw or "（" in raw) and ("/" in raw or "／" in raw)
     ) or (not tones and re.search(r"[0-6][^0-9].*[0-6]", raw)):
-        return word_forms(raw)
+        forms = word_forms(raw)
+        if all(
+            re.fullmatch(r"[^0-9/()（）\s]+(?:[0-6]+(?:[/-][0-6]+)?)?", unit)
+            for form in forms for unit in form.split()
+        ):
+            return forms
     return []
 
 

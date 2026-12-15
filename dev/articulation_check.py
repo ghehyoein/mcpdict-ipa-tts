@@ -47,7 +47,8 @@ before, after = glottal_pair("ʔsro")
 assert after[:640].std() < before[:640].std()
 assert np.array_equal(after[640:], before[640:])
 before, after = glottal_pair("a ʔa")
-assert after[3840:4160].std() < before[3840:4160].std()
+start = len(reader.synth("a")) + 1920
+assert after[start:start + 320].std() < before[start:start + 320].std()
 
 
 for s in ("iᶽ", "iᶨ", "uᵝ", "uᶹ", "yᶽ", "yᶨ"):

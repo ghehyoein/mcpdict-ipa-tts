@@ -72,6 +72,21 @@ def silence():
     return np.zeros(GAP_FRAMES * 320, dtype=np.float32)
 
 
+def join_clips(clips):
+    parts = []
+    pause = np.zeros(1920, dtype=np.float32)
+    heard = False
+    for clip in clips:
+        if clip.any():
+            if heard:
+                parts.append(pause)
+            heard = True
+        parts.append(clip)
+    if not parts:
+        return silence()
+    return parts[0] if len(parts) == 1 else np.concatenate(parts)
+
+
 def isolated_i_offset(target, neutral):
     if 12 * np.log2(target.max() / target.min()) > 1:
         return 0.2 * (12 * np.log2(neutral / BASE_HZ) - 0.28)
@@ -206,21 +221,22 @@ class Reader:
             phones = ["ŋ̍"]
         return phones, lengths
 
-    def synth(self, text, hz=BASE_HZ, *, sandhi=False):
+    def synth(self, text, hz=BASE_HZ, *, sandhi=False, separate=True):
         if not (0 < len(text) <= 400 and 60 <= hz <= 500):
             raise ValueError("请输入 1–400 个字符，基频范围 60–500 Hz")
         clips = []
-        for form in word_forms(text) or [text]:
-            clip = self._synth(form, hz, sandhi)
-            if clips:
-                clips.append(np.zeros(1600, dtype="f4"))
-            clips.append(clip)
-        return clips[0] if len(clips) == 1 else np.concatenate(clips)
+        cache = {}
+        for form in word_forms(text):
+            value = prepare(select_tones(form, sandhi))
+            for unit in value.split() if separate else [value]:
+                if not unit:
+                    continue
+                if unit not in cache:
+                    cache[unit] = self._synth(unit, hz)
+                clips.append(cache[unit])
+        return join_clips(clips)
 
-    def _synth(self, text, hz, sandhi):
-        text = prepare(select_tones(text, sandhi))
-        if not text:
-            return silence()
+    def _synth(self, text, hz):
         events = []
         pitches = []
         envelopes = []

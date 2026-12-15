@@ -111,8 +111,11 @@ class OralVowelTest(unittest.TestCase):
         with patch("render.isolated_i_reference") as guide:
             guide.side_effect = lambda p, spans, gate: (p, np.zeros_like(gate))
             reader.synth("i i11 i22 i33 ni55 ɕi55 ĩ55 iᶻ55 iⁿ55 iː55 ɪ55")
-            self.assertEqual(guide.call_args.args[1], [])
+            self.assertTrue(all(not call.args[1] for call in guide.call_args_list))
+            guide.reset_mock()
             reader.synth("i55 i11 i35")
+            self.assertEqual([call.args[1] for call in guide.call_args_list], [[(0, 12)], [], [(0, 12)]])
+            reader.synth("i55 i11 i35", separate=False)
             self.assertEqual(guide.call_args.args[1], [(0, 10), (20, 30)])
 
     def test_high_i_after_consonant(self):

@@ -1,25 +1,38 @@
 import json
 import re
-import numpy as np
 
-from mcpdict import readings
-from prosody import TONE_DIGITS, literal_word_forms, word_forms
-from render import save
+from mcpdict import MULTI, readings
+from prosody import TONE_DIGITS, literal_word_forms, split_readings, word_forms
+from render import join_clips, save
+
+
+def table_readings(table, raw, tones):
+    try:
+        items = list(readings(table, raw, tones))
+    except (ValueError, KeyError, IndexError):
+        items = []
+    if table in MULTI or table == "廣韻" or any(item.segment for item in items):
+        return items
+    for part in split_readings(raw):
+        if part == raw:
+            continue
+        try:
+            items.extend(readings(table, part, tones))
+        except (ValueError, KeyError, IndexError):
+            continue
+    return items
 
 
 def pronunciations(request):
     table = request["table"]
     tones = json.loads(request["tones"] or "{}")
-    for raw in re.split(r"\t|\n| / (?![^()（）]*[)）])|、", request["ipa"]):
-        raw = raw.strip()
+    preferred = request.get("preferred") or ""
+    for raw in re.split(r"[\t\r\n、]", request["ipa"]):
+        raw = re.sub(r"\s*/\s*", "/", raw.strip().replace("／", "/"))
         if not raw:
             continue
         if table:
-            try:
-                items = list(readings(table, raw, tones))
-            except (ValueError, KeyError, IndexError):
-                continue
-            preferred = request["preferred"]
+            items = table_readings(table, raw, tones)
             matched = [item for item in items if item.original == preferred]
             if preferred and not matched and len(items) > 1:
                 choices = word_forms(preferred)
@@ -27,13 +40,11 @@ def pronunciations(request):
             for item in matched or items:
                 if item.segment and not item.silent:
                     yield item.ipa
-                    if table in {"廣韻", "中唐", "中原音韻"}:
-                        break
         else:
             forms = literal_word_forms(raw, tones)
             if forms:
-                preferred = word_forms(request.get("preferred") or "")
-                yield from ([form for form in forms if form in preferred] or forms)
+                choices = word_forms(preferred)
+                yield from ([form for form in forms if form in choices] or forms)
                 continue
             value = raw.translate(TONE_DIGITS)
             value = re.sub(r"[⓪①-⑨꜀-꜇]|[陰陽]?[平上去入]|[-=?*]$", "", value)
@@ -43,13 +54,13 @@ def pronunciations(request):
                     mapping = tones.get(match[0])
                     return mapping[0] if mapping and re.fullmatch("[0-6]+", mapping[0]) else ""
                 value = re.sub(r"[0-9]+[a-z]?", contour, value)
-            yield re.sub(r"(?<=[0-6])(?=[^0-9\s/.,-])", " ", value)
+            forms = word_forms(value)
+            yield from ([preferred] if preferred in forms else forms)
 
 
 async def synthesize(reader, request_json):
     request = json.loads(request_json)
     clips = []
-    length = 0
     for text in pronunciations(request):
         if not text or len(text) > 100:
             continue
@@ -59,13 +70,8 @@ async def synthesize(reader, request_json):
             continue
         if not clip.any():
             continue
-        if clips:
-            clips.append(np.zeros(1600, dtype="f4"))
         clips.append(clip)
-        length += len(clip)
-        if length >= 160000:
-            break
     if not clips:
         raise ValueError("No supported pronunciation")
-    save('/speech.wav', np.concatenate(clips))
+    save('/speech.wav', join_clips(clips))
     return False

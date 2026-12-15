@@ -57,13 +57,14 @@ for raw in ("C.", "［k］", "t（ə）m", "A", "C. A"):
         assert item.silent and not item.audio(r, "35").any(), raw
 assert np.array_equal(r.synth("C. A raŋ"), r.synth("A raŋ"))
 assert len(r.synth("ni22 A hɔ53")) == len(r.synth("ni22 hɔ53")) + 3840
-for raw in ["［kʰ", "n[ə）n", "ka/pa", "spʰrins?"]:
+for raw in ["［kʰ", "n[ə）n", "spʰrins?"]:
     try:
         r.synth(raw)
     except ValueError:
         pass
     else:
         raise AssertionError(raw)
+assert np.array_equal(r.synth("ka/pa"), r.synth("ka pa"))
 assert project("k〈r〉oŋ", bs=True)[0] == "kroŋ"
 if len(sys.argv) == 1:
     print("Placeholder and uncertainty checks passed")
