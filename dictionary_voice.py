@@ -27,6 +27,10 @@ def pronunciations(request):
     table = request["table"]
     tones = json.loads(request["tones"] or "{}")
     preferred = request.get("preferred") or ""
+
+    def selected(forms):
+        return dict.fromkeys(forms) if preferred and request.get("oncePerReading") is True else forms
+
     for raw in re.split(r"[\t\r\n、]", request["ipa"]):
         raw = re.sub(r"\s*/\s*", "/", raw.strip().replace("／", "/"))
         if not raw:
@@ -37,14 +41,12 @@ def pronunciations(request):
             if preferred and not matched and len(items) > 1:
                 choices = word_forms(preferred)
                 matched = [item for item in items if item.segment and item.ipa in choices]
-            for item in matched or items:
-                if item.segment and not item.silent:
-                    yield item.ipa
+            yield from selected(item.ipa for item in (matched or items) if item.segment and not item.silent)
         else:
             forms = literal_word_forms(raw, tones)
             if forms:
                 choices = word_forms(preferred)
-                yield from ([form for form in forms if form in choices] or forms)
+                yield from selected([form for form in forms if form in choices] or forms)
                 continue
             value = raw.translate(TONE_DIGITS)
             value = re.sub(r"[⓪①-⑨꜀-꜇]|[陰陽]?[平上去入]|[-=?*]$", "", value)
@@ -55,7 +57,7 @@ def pronunciations(request):
                     return mapping[0] if mapping and re.fullmatch("[0-6]+", mapping[0]) else ""
                 value = re.sub(r"[0-9]+[a-z]?", contour, value)
             forms = word_forms(value)
-            yield from ([preferred] if preferred in forms else forms)
+            yield from selected([preferred] if preferred in forms else forms)
 
 
 async def synthesize(reader, request_json):
